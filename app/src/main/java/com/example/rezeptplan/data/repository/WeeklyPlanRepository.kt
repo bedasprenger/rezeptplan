@@ -33,7 +33,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Zentrale Datenquelle: Room ist die einzige Wahrheit (offline-fähig),
- * Gemini/Imagen füllen sie bei Bedarf.
+ * Gemini füllt sie bei Bedarf.
  */
 class WeeklyPlanRepository(
     database: AppDatabase,

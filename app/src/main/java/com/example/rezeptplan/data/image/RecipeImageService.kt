@@ -7,7 +7,6 @@ import com.example.rezeptplan.data.remote.GeminiClientProvider
 import com.example.rezeptplan.data.remote.GeminiRecipeService
 import com.example.rezeptplan.domain.model.Recipe
 import com.google.genai.types.GenerateContentConfig
-import com.google.genai.types.GenerateImagesConfig
 import com.google.genai.types.ImageConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -19,14 +18,14 @@ import java.io.File
  * Erzeugt Food-Fotos anhand von [Recipe.imagePrompt] und cached sie dauerhaft unter
  * `context.filesDir/recipe_images/<rezept-id>.<ext>`, damit sie offline verfügbar sind.
  *
- * Reihenfolge: zuerst die Gemini-Bildgenerierung ([geminiImageModel], vom SDK empfohlen);
- * schlägt sie fehl (z. B. Modell im Tarif nicht freigeschaltet), folgt Imagen ([imagenModel]).
+ * Reihenfolge: zuerst [primaryModel] (Nano Banana 2.1); schlägt es fehl (z. B. im Tarif nicht
+ * freigeschaltet), folgt das günstigere [fallbackModel]. Imagen 4 wurde im August 2026 abgeschaltet.
  */
 class RecipeImageService(
     context: Context,
     private val clientProvider: GeminiClientProvider,
-    private val imagenModel: String = DEFAULT_IMAGEN_MODEL,
-    private val geminiImageModel: String = DEFAULT_GEMINI_IMAGE_MODEL,
+    private val primaryModel: String = DEFAULT_IMAGE_MODEL,
+    private val fallbackModel: String = FALLBACK_IMAGE_MODEL,
 ) {
 
     private val imageDir = File(context.applicationContext.filesDir, IMAGE_DIR_NAME)
@@ -47,13 +46,13 @@ class RecipeImageService(
 
         val prompt = buildPrompt(recipe)
         val image = try {
-            generateWithGemini(prompt)
+            generateImage(primaryModel, prompt)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            Log.w(TAG, "Gemini-Bildmodell fehlgeschlagen für ${recipe.id}, versuche Imagen", e)
+            Log.w(TAG, "$primaryModel fehlgeschlagen für ${recipe.id}, versuche $fallbackModel", e)
             try {
-                generateWithImagen(prompt)
+                generateImage(fallbackModel, prompt)
             } catch (e2: CancellationException) {
                 throw e2
             } catch (e2: Throwable) {
@@ -71,36 +70,17 @@ class RecipeImageService(
         }
     }
 
-    /** Imagen-API; im SDK als veraltet markiert, dient nur noch als Fallback. */
-    @Suppress("DEPRECATION")
-    private suspend fun generateWithImagen(prompt: String): GeneratedImageBytes {
-        val config = GenerateImagesConfig.builder()
-            .numberOfImages(1)
-            .aspectRatio(ASPECT_RATIO)
-            .outputMimeType("image/jpeg")
-            .build()
-        val response = clientProvider.get().async.models
-            .generateImages(imagenModel, prompt, config)
-            .await()
-        val image = response.generatedImages().orElse(emptyList())
-            .firstNotNullOfOrNull { it.image().orElse(null) }
-            ?: throw AiGenerationException.NoImage("Imagen hat kein Bild geliefert")
-        val bytes = image.imageBytes().orElse(null)
-            ?: throw AiGenerationException.NoImage("Imagen-Antwort ohne Bilddaten")
-        return GeneratedImageBytes(bytes, image.mimeType().orElse("image/jpeg"))
-    }
-
-    private suspend fun generateWithGemini(prompt: String): GeneratedImageBytes {
+    private suspend fun generateImage(model: String, prompt: String): GeneratedImageBytes {
         val config = GenerateContentConfig.builder()
             .responseModalities("IMAGE")
             .imageConfig(ImageConfig.builder().aspectRatio(ASPECT_RATIO).build())
             .build()
         val response = clientProvider.get().async.models
-            .generateContent(geminiImageModel, prompt, config)
+            .generateContent(model, prompt, config)
             .await()
         val blob = response.parts().orEmpty()
             .firstNotNullOfOrNull { part -> part.inlineData().orElse(null)?.takeIf { it.data().isPresent } }
-            ?: throw AiGenerationException.NoImage("Gemini hat kein Bild geliefert")
+            ?: throw AiGenerationException.NoImage("$model hat kein Bild geliefert")
         return GeneratedImageBytes(blob.data().get(), blob.mimeType().orElse("image/png"))
     }
 
@@ -128,8 +108,8 @@ class RecipeImageService(
     private class GeneratedImageBytes(val bytes: ByteArray, val mimeType: String)
 
     companion object {
-        const val DEFAULT_IMAGEN_MODEL = "imagen-4.0-generate-001"
-        const val DEFAULT_GEMINI_IMAGE_MODEL = "gemini-2.5-flash-image"
+        const val DEFAULT_IMAGE_MODEL = "gemini-nano-banana-2.1"
+        const val FALLBACK_IMAGE_MODEL = "gemini-3.1-flash-lite-image"
         private const val IMAGE_DIR_NAME = "recipe_images"
         private const val ASPECT_RATIO = "4:3"
         private const val TAG = "RecipeImageService"

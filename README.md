@@ -17,7 +17,7 @@ Eine für Android-Tablets optimierte App zur KI-gestützten Wochenplanung von au
 * **Architektur:** MVVM / Clean Architecture (`StateFlow`, Coroutines)
 * **Lokale Datenbank:** Room (Offline-Speicherung von Wochenplänen, Bildern & Einkaufslisten)
 * **Bild-Loading:** Coil 3
-* **KI-Integration:** Google Gen AI SDK (`gemini-2.5-flash` mit JSON-Schema, Imagen/Gemini für Bilder)
+* **KI-Integration:** Google Gen AI SDK (`gemini-3.8-flash` mit JSON-Schema, Nano Banana 2.1 für Bilder)
 * **Build:** AGP 9.5, Gradle 9.6 (Wrapper), Kotlin 2.5, compileSdk 37.2, minSdk 26
 
 ## Projekt-Setup

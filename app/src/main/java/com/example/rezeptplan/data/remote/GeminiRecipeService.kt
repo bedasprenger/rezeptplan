@@ -16,7 +16,8 @@ import java.io.IOException
 import java.time.LocalDate
 
 /**
- * Generiert den Wochenplan über `gemini-2.5-flash` mit Structured Output (JSON-Schema).
+ * Generiert den Wochenplan über `gemini-3.8-flash` (aktuelles stabiles Flash-Modell, GA seit
+ * September 2026) mit Structured Output (JSON-Schema).
  * Verletzt die Antwort fachliche Regeln, wird Gemini bis zu [MAX_ATTEMPTS]-mal mit den
  * konkreten Verletzungen erneut gefragt.
  */
@@ -35,7 +36,6 @@ class GeminiRecipeService(
             .systemInstruction(Content.fromParts(Part.fromText(RecipePromptBuilder.systemInstruction)))
             .responseMimeType("application/json")
             .responseSchema(RecipeJsonSchema.weeklyPlan)
-            .temperature(0.8f)
             .build()
     }
 
@@ -89,7 +89,7 @@ class GeminiRecipeService(
     }
 
     companion object {
-        const val DEFAULT_MODEL = "gemini-2.5-flash"
+        const val DEFAULT_MODEL = "gemini-3.8-flash"
         const val MAX_ATTEMPTS = 3
         private const val TAG = "GeminiRecipeService"
 
