@@ -1,0 +1,23 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Lokale Konfiguration (enthält GEMINI_API_KEY – niemals committen!)
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Signierung
+*.jks
+*.keystore
+
+# OS
+.DS_Store
+Thumbs.db
