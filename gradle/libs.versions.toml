@@ -25,7 +25,7 @@ serializationJson = "1.13.0"
 
 # Bilder & KI
 coil = "3.7.0"
-googleGenAi = "2.11.0"
+okhttp = "5.5.1"
 
 # Desugaring (java.time u. a. auf Android 7)
 desugarJdkLibs = "2.1.5"
@@ -69,8 +69,8 @@ kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 # Coil 3 (Bilder aus context.filesDir)
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
 
-# Google Gen AI SDK (Gemini Structured Outputs + Imagen / Gemini-Bildgenerierung)
-google-genai = { group = "com.google.genai", name = "google-genai", version.ref = "googleGenAi" }
+# HTTP-Client für die Gemini-REST-API (läuft ab Android 5, im Gegensatz zum Gen-AI-SDK)
+okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 
 # Desugaring
 desugar-jdk-libs = { group = "com.android.tools", name = "desugar_jdk_libs", version.ref = "desugarJdkLibs" }

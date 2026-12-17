@@ -1,10 +1,13 @@
 package com.example.rezeptplan.data.remote
 
-import com.google.genai.types.Schema
-import com.google.genai.types.Type
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /**
- * JSON-Schema für Gemini Structured Outputs.
+ * JSON-Schema (OpenAPI-Teilmenge der Gemini-API) für Structured Outputs.
  *
  * Bewusst schlank gehalten: Gemini lehnt Schemas mit vielen Zustands-Constraints ab
  * («too many states for serving»). Deshalb enthält das Schema nur Struktur und Pflichtfelder,
@@ -21,7 +24,7 @@ object RecipeJsonSchema {
     const val MAX_DESSERT_MINUTES = 15
     const val MAX_TOTAL_MINUTES = 45
 
-    val weeklyPlan: Schema by lazy {
+    val weeklyPlan: JsonObject by lazy {
         val recipe = recipeSchema()
         objectSchema(
             "title" to stringSchema(),
@@ -38,20 +41,20 @@ object RecipeJsonSchema {
         )
     }
 
-    private fun recipeSchema(): Schema = objectSchema(
+    private fun recipeSchema(): JsonObject = objectSchema(
         "title" to stringSchema(),
         "description" to stringSchema(),
-        "prepTimeMinutes" to Schema.builder().type(Type.Known.INTEGER).build(),
+        "prepTimeMinutes" to typeSchema("INTEGER"),
         "nutrition" to objectSchema(
-            "caloriesKcal" to Schema.builder().type(Type.Known.INTEGER).build(),
-            "proteinGrams" to numberSchema(),
-            "carbsGrams" to numberSchema(),
-            "fatGrams" to numberSchema(),
+            "caloriesKcal" to typeSchema("INTEGER"),
+            "proteinGrams" to typeSchema("NUMBER"),
+            "carbsGrams" to typeSchema("NUMBER"),
+            "fatGrams" to typeSchema("NUMBER"),
         ),
         "ingredients" to arraySchema(
             objectSchema(
                 "name" to stringSchema(),
-                "amount" to numberSchema(),
+                "amount" to typeSchema("NUMBER"),
                 "unit" to stringSchema(),
                 "category" to stringSchema(),
             ),
@@ -60,20 +63,20 @@ object RecipeJsonSchema {
         "imagePrompt" to stringSchema(),
     )
 
-    private fun objectSchema(vararg properties: Pair<String, Schema>): Schema {
-        val names = properties.map { it.first }
-        return Schema.builder()
-            .type(Type.Known.OBJECT)
-            .properties(properties.toMap())
-            .required(names)
-            .propertyOrdering(names)
-            .build()
+    private fun objectSchema(vararg properties: Pair<String, JsonObject>): JsonObject = buildJsonObject {
+        put("type", "OBJECT")
+        put("properties", JsonObject(properties.toMap()))
+        val names = buildJsonArray { properties.forEach { add(JsonPrimitive(it.first)) } }
+        put("required", names)
+        put("propertyOrdering", names)
     }
 
-    private fun arraySchema(items: Schema): Schema =
-        Schema.builder().type(Type.Known.ARRAY).items(items).build()
+    private fun arraySchema(items: JsonObject): JsonObject = buildJsonObject {
+        put("type", "ARRAY")
+        put("items", items)
+    }
 
-    private fun stringSchema(): Schema = Schema.builder().type(Type.Known.STRING).build()
+    private fun stringSchema(): JsonObject = typeSchema("STRING")
 
-    private fun numberSchema(): Schema = Schema.builder().type(Type.Known.NUMBER).build()
+    private fun typeSchema(type: String): JsonObject = buildJsonObject { put("type", type) }
 }

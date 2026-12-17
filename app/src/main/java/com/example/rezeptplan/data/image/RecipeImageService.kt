@@ -3,14 +3,11 @@ package com.example.rezeptplan.data.image
 import android.content.Context
 import android.util.Log
 import com.example.rezeptplan.data.remote.AiGenerationException
-import com.example.rezeptplan.data.remote.GeminiClientProvider
+import com.example.rezeptplan.data.remote.GeminiRestClient
 import com.example.rezeptplan.data.remote.GeminiRecipeService
 import com.example.rezeptplan.domain.model.Recipe
-import com.google.genai.types.GenerateContentConfig
-import com.google.genai.types.ImageConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.future.await
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -23,7 +20,7 @@ import java.io.File
  */
 class RecipeImageService(
     context: Context,
-    private val clientProvider: GeminiClientProvider,
+    private val client: GeminiRestClient,
     private val primaryModel: String = DEFAULT_IMAGE_MODEL,
     private val fallbackModel: String = FALLBACK_IMAGE_MODEL,
 ) {
@@ -71,17 +68,14 @@ class RecipeImageService(
     }
 
     private suspend fun generateImage(model: String, prompt: String): GeneratedImageBytes {
-        val config = GenerateContentConfig.builder()
-            .responseModalities("IMAGE")
-            .imageConfig(ImageConfig.builder().aspectRatio(ASPECT_RATIO).build())
-            .build()
-        val response = clientProvider.get().async.models
-            .generateContent(model, prompt, config)
-            .await()
-        val blob = response.parts().orEmpty()
-            .firstNotNullOfOrNull { part -> part.inlineData().orElse(null)?.takeIf { it.data().isPresent } }
+        val request = GeminiRestClient.buildRequest(
+            userPrompt = prompt,
+            responseModalities = listOf("IMAGE"),
+            imageAspectRatio = ASPECT_RATIO,
+        )
+        val image = client.generateContent(model, request).firstImage
             ?: throw AiGenerationException.NoImage("$model hat kein Bild geliefert")
-        return GeneratedImageBytes(blob.data().get(), blob.mimeType().orElse("image/png"))
+        return GeneratedImageBytes(image.inlineData!!, image.inlineMimeType ?: "image/png")
     }
 
     private fun writeAtomically(recipeId: String, image: GeneratedImageBytes): File {
