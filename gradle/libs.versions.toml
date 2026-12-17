@@ -8,7 +8,7 @@ ksp = "2.3.16"
 compileSdk = "37"
 compileSdkMinor = "2"
 targetSdk = "37"
-minSdk = "26"
+minSdk = "24"
 
 # AndroidX / Jetpack
 coreKtx = "1.20.0"
@@ -26,6 +26,9 @@ serializationJson = "1.13.0"
 # Bilder & KI
 coil = "3.7.0"
 googleGenAi = "2.11.0"
+
+# Desugaring (java.time u. a. auf Android 7)
+desugarJdkLibs = "2.1.5"
 
 # Tests
 junit = "4.13.2"
@@ -68,6 +71,9 @@ coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref 
 
 # Google Gen AI SDK (Gemini Structured Outputs + Imagen / Gemini-Bildgenerierung)
 google-genai = { group = "com.google.genai", name = "google-genai", version.ref = "googleGenAi" }
+
+# Desugaring
+desugar-jdk-libs = { group = "com.android.tools", name = "desugar_jdk_libs", version.ref = "desugarJdkLibs" }
 
 # Tests
 junit = { group = "junit", name = "junit", version.ref = "junit" }
