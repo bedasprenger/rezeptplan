@@ -1,16 +1,24 @@
 package com.example.rezeptplan.data.remote
 
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RecipeJsonSchemaTest {
 
     @Test
-    fun `Schema erzwingt 7 Tage, Einheiten und Kategorien`() {
+    fun `Schema enthaelt alle Pflichtfelder`() {
         val json = RecipeJsonSchema.weeklyPlan.toJson()
-        assertTrue(json, json.contains("\"minItems\":\"7\"") || json.contains("\"minItems\":7"))
-        listOf("Stück", "EL", "TL", "PRODUCE", "SPICES_OILS", "Sonntag", "imagePrompt", "mainProteinSource")
+        listOf("days", "starter", "mainCourse", "dessert", "ingredients", "steps", "imagePrompt", "mainProteinSource")
             .forEach { assertTrue("fehlt: $it", json.contains(it)) }
+    }
+
+    @Test
+    fun `Schema verzichtet auf zustandsreiche Constraints`() {
+        // Gemini lehnt sonst mit "too many states for serving" ab; Regeln prüft der Validator.
+        val json = RecipeJsonSchema.weeklyPlan.toJson()
+        listOf("minimum", "maximum", "minItems", "maxItems", "enum", "format", "pattern")
+            .forEach { assertFalse("unerwünscht: $it", json.contains("\"$it\"")) }
     }
 
     @Test
@@ -24,5 +32,7 @@ class RecipeJsonSchemaTest {
         assertTrue(prompt.contains("Montag: Gesamtaufwand 50 Min."))
         assertTrue(RecipePromptBuilder.systemInstruction.contains("2 Personen"))
         assertTrue(RecipePromptBuilder.systemInstruction.contains("45 Minuten"))
+        assertTrue(RecipePromptBuilder.systemInstruction.contains("g, ml, Stück, EL, TL"))
+        assertTrue(RecipePromptBuilder.systemInstruction.contains("SPICES_OILS"))
     }
 }
