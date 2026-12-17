@@ -188,7 +188,7 @@ class MainViewModel(
             initializer {
                 MainViewModel(
                     repository = container.weeklyPlanRepository,
-                    isApiKeyConfigured = container.geminiClientProvider.isConfigured,
+                    isApiKeyConfigured = container.geminiClient.isConfigured,
                 )
             }
         }

@@ -4,7 +4,7 @@ import android.content.Context
 import com.example.rezeptplan.BuildConfig
 import com.example.rezeptplan.data.image.RecipeImageService
 import com.example.rezeptplan.data.local.AppDatabase
-import com.example.rezeptplan.data.remote.GeminiClientProvider
+import com.example.rezeptplan.data.remote.GeminiRestClient
 import com.example.rezeptplan.data.remote.GeminiRecipeService
 import com.example.rezeptplan.data.repository.WeeklyPlanRepository
 import com.example.rezeptplan.domain.usecase.ShoppingListConsolidator
@@ -14,15 +14,15 @@ class AppContainer(context: Context) {
 
     private val appContext = context.applicationContext
 
-    val geminiClientProvider = GeminiClientProvider(BuildConfig.GEMINI_API_KEY)
+    val geminiClient = GeminiRestClient(BuildConfig.GEMINI_API_KEY)
 
     val database: AppDatabase by lazy { AppDatabase.getInstance(appContext) }
 
     val shoppingListConsolidator = ShoppingListConsolidator()
 
-    val recipeService: GeminiRecipeService by lazy { GeminiRecipeService(geminiClientProvider) }
+    val recipeService: GeminiRecipeService by lazy { GeminiRecipeService(geminiClient) }
 
-    val imageService: RecipeImageService by lazy { RecipeImageService(appContext, geminiClientProvider) }
+    val imageService: RecipeImageService by lazy { RecipeImageService(appContext, geminiClient) }
 
     val weeklyPlanRepository: WeeklyPlanRepository by lazy {
         WeeklyPlanRepository(

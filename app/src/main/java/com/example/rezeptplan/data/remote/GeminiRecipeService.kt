@@ -2,16 +2,12 @@ package com.example.rezeptplan.data.remote
 
 import android.util.Log
 import com.example.rezeptplan.data.remote.dto.WeeklyPlanDto
-import com.google.genai.errors.ApiException
-import com.google.genai.types.Content
-import com.google.genai.types.GenerateContentConfig
-import com.google.genai.types.Part
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.future.await
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import java.io.IOException
 import java.time.LocalDate
 
@@ -22,7 +18,7 @@ import java.time.LocalDate
  * konkreten Verletzungen erneut gefragt.
  */
 class GeminiRecipeService(
-    private val clientProvider: GeminiClientProvider,
+    private val client: GeminiRestClient,
     private val model: String = DEFAULT_MODEL,
 ) {
 
@@ -31,25 +27,22 @@ class GeminiRecipeService(
         isLenient = true
     }
 
-    private val schemaConfig: GenerateContentConfig by lazy {
-        GenerateContentConfig.builder()
-            .systemInstruction(Content.fromParts(Part.fromText(RecipePromptBuilder.systemInstruction)))
-            .responseMimeType("application/json")
-            .responseSchema(RecipeJsonSchema.weeklyPlan)
-            .build()
-    }
-
-    /** Rückfallebene ohne Schema: JSON-Modus, Struktur kommt aus dem Prompt (Beispiel-JSON). */
-    private val jsonOnlyConfig: GenerateContentConfig by lazy {
-        GenerateContentConfig.builder()
-            .systemInstruction(
-                Content.fromParts(
-                    Part.fromText(RecipePromptBuilder.systemInstruction + "\n\n" + RecipePromptBuilder.jsonShapeHint),
-                ),
+    private fun request(prompt: String, useSchema: Boolean): JsonObject =
+        if (useSchema) {
+            GeminiRestClient.buildRequest(
+                userPrompt = prompt,
+                systemInstruction = RecipePromptBuilder.systemInstruction,
+                responseMimeType = "application/json",
+                responseSchema = RecipeJsonSchema.weeklyPlan,
             )
-            .responseMimeType("application/json")
-            .build()
-    }
+        } else {
+            // Rückfallebene ohne Schema: JSON-Modus, Struktur kommt aus dem Prompt (Beispiel-JSON).
+            GeminiRestClient.buildRequest(
+                userPrompt = prompt,
+                systemInstruction = RecipePromptBuilder.systemInstruction + "\n\n" + RecipePromptBuilder.jsonShapeHint,
+                responseMimeType = "application/json",
+            )
+        }
 
     /**
      * @param onAttempt wird vor jedem Versuch mit (Versuch, maximale Versuche) aufgerufen.
@@ -59,7 +52,7 @@ class GeminiRecipeService(
         preferences: String? = null,
         onAttempt: (attempt: Int, maxAttempts: Int) -> Unit = { _, _ -> },
     ): WeeklyPlanDto = withContext(Dispatchers.IO) {
-        val client = clientProvider.get()
+        if (!client.isConfigured) throw AiGenerationException.MissingApiKey()
         var violations = emptyList<String>()
         var bestPlan: WeeklyPlanDto? = null
         var lastError: Throwable? = null
@@ -69,9 +62,8 @@ class GeminiRecipeService(
             onAttempt(attempt, MAX_ATTEMPTS)
             val prompt = RecipePromptBuilder.userPrompt(weekStart, preferences, violations)
             try {
-                val config = if (useSchema) schemaConfig else jsonOnlyConfig
-                val response = client.async.models.generateContent(model, prompt, config).await()
-                val text = response.text()
+                val response = client.generateContent(model, request(prompt, useSchema))
+                val text = response.text
                     ?: throw AiGenerationException.InvalidResponse("leere Antwort")
                 val plan = json.decodeFromString(WeeklyPlanDto.serializer(), text)
 
@@ -118,20 +110,20 @@ class GeminiRecipeService(
 
         /** Erkennt eine 400-Antwort, die sich auf das Response-Schema bezieht. */
         fun isSchemaRejection(error: Throwable): Boolean {
-            val api = generateSequence(error) { it.cause }.filterIsInstance<ApiException>().firstOrNull()
+            val api = generateSequence(error) { it.cause }.filterIsInstance<GeminiApiException>().firstOrNull()
                 ?: return false
-            val text = (api.message() ?: api.message ?: "").lowercase()
-            return api.code() == 400 && ("schema" in text || "too many states" in text)
+            val text = api.message.lowercase()
+            return api.code == 400 && ("schema" in text || "too many states" in text)
         }
 
         /** Übersetzt SDK- und Netzwerkfehler in [AiGenerationException]. */
         fun mapError(error: Throwable): AiGenerationException {
             val root = generateSequence(error) { it.cause }.firstOrNull {
-                it is AiGenerationException || it is ApiException || it is IOException
+                it is AiGenerationException || it is GeminiApiException || it is IOException
             } ?: error
             return when (root) {
                 is AiGenerationException -> root
-                is ApiException -> AiGenerationException.Api(root.code(), root.message(), root)
+                is GeminiApiException -> AiGenerationException.Api(root.code, root.message, root)
                 is IOException -> AiGenerationException.Network(root)
                 else -> AiGenerationException.InvalidResponse(root.message ?: root.javaClass.simpleName, root)
             }

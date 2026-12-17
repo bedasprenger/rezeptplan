@@ -64,7 +64,7 @@ android {
 
     compileOptions {
         // Android 7 (API 24/25) kennt java.time nicht; Desugaring liefert es nach
-        // (für unseren Code und das Google-Gen-AI-SDK).
+        // (z. B. LocalDate im Prompt und im Repository).
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -138,8 +138,8 @@ dependencies {
     // Bilder
     implementation(libs.coil.compose)
 
-    // Google Gemini / Imagen
-    implementation(libs.google.genai)
+    // Google Gemini (REST über OkHttp)
+    implementation(libs.okhttp)
 
     // Unit-Tests
     testImplementation(libs.junit)

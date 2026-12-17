@@ -8,7 +8,7 @@ class RecipeJsonSchemaTest {
 
     @Test
     fun `Schema enthaelt alle Pflichtfelder`() {
-        val json = RecipeJsonSchema.weeklyPlan.toJson()
+        val json = RecipeJsonSchema.weeklyPlan.toString()
         listOf("days", "starter", "mainCourse", "dessert", "ingredients", "steps", "imagePrompt", "mainProteinSource")
             .forEach { assertTrue("fehlt: $it", json.contains(it)) }
     }
@@ -16,7 +16,7 @@ class RecipeJsonSchemaTest {
     @Test
     fun `Schema verzichtet auf zustandsreiche Constraints`() {
         // Gemini lehnt sonst mit "too many states for serving" ab; Regeln prüft der Validator.
-        val json = RecipeJsonSchema.weeklyPlan.toJson()
+        val json = RecipeJsonSchema.weeklyPlan.toString()
         listOf("minimum", "maximum", "minItems", "maxItems", "enum", "format", "pattern")
             .forEach { assertFalse("unerwünscht: $it", json.contains("\"$it\"")) }
     }
