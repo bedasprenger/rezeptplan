@@ -32,9 +32,25 @@ object RecipePromptBuilder {
            DAIRY_EGGS (Milchprodukte & Eier), PROTEIN (Fleisch, Fisch & Tofu),
            PANTRY (Trockensortiment & Konserven), SPICES_OILS (Gewürze, Öle & Essig), OTHER.
         9. Nährwerte gelten für beide Portionen zusammen.
-        10. Texte auf Deutsch mit Schweizer Rechtschreibung (ss statt ß). Nur der imagePrompt ist
+        10. Antworte als JSON gemäss Schema: "days" enthält genau 7 Einträge in der Reihenfolge
+            Montag bis Sonntag ("dayOfWeek" = deutscher Wochentag). "prepTimeMinutes" ist eine ganze
+            Zahl. "unit" ist exakt einer der Werte g, ml, Stück, EL, TL. "category" ist exakt einer der
+            Werte PRODUCE, DAIRY_EGGS, PROTEIN, PANTRY, SPICES_OILS, OTHER. "mainProteinSource" und
+            "mainVegetable" nennen Hauptproteinquelle und Hauptgemüse des Hauptgangs.
+        11. Texte auf Deutsch mit Schweizer Rechtschreibung (ss statt ß). Nur der imagePrompt ist
             Englisch: fotorealistisches, appetitliches Food-Foto, natürliches Licht, angerichtet auf
             einem Teller, ohne Text und ohne Personen.
+    """.trimIndent()
+
+    /** Beschreibt die JSON-Struktur für den Fall, dass ohne Response-Schema generiert wird. */
+    val jsonShapeHint: String = """
+        Gib ausschliesslich JSON in genau dieser Struktur zurück (Werte nur als Beispiel):
+        {"title":"…","days":[{"dayOfWeek":"Montag","mainProteinSource":"Lachs","mainVegetable":"Brokkoli",
+        "starter":RECIPE,"mainCourse":RECIPE,"dessert":RECIPE}, … 7 Tage …]}
+        RECIPE = {"title":"…","description":"…","prepTimeMinutes":10,
+        "nutrition":{"caloriesKcal":250,"proteinGrams":12.5,"carbsGrams":20.0,"fatGrams":8.0},
+        "ingredients":[{"name":"Spinat","amount":200,"unit":"g","category":"PRODUCE"}],
+        "steps":["…"],"imagePrompt":"…"}
     """.trimIndent()
 
     fun userPrompt(

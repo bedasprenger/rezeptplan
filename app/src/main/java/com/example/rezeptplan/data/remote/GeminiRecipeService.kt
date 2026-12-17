@@ -31,11 +31,23 @@ class GeminiRecipeService(
         isLenient = true
     }
 
-    private val config: GenerateContentConfig by lazy {
+    private val schemaConfig: GenerateContentConfig by lazy {
         GenerateContentConfig.builder()
             .systemInstruction(Content.fromParts(Part.fromText(RecipePromptBuilder.systemInstruction)))
             .responseMimeType("application/json")
             .responseSchema(RecipeJsonSchema.weeklyPlan)
+            .build()
+    }
+
+    /** Rückfallebene ohne Schema: JSON-Modus, Struktur kommt aus dem Prompt (Beispiel-JSON). */
+    private val jsonOnlyConfig: GenerateContentConfig by lazy {
+        GenerateContentConfig.builder()
+            .systemInstruction(
+                Content.fromParts(
+                    Part.fromText(RecipePromptBuilder.systemInstruction + "\n\n" + RecipePromptBuilder.jsonShapeHint),
+                ),
+            )
+            .responseMimeType("application/json")
             .build()
     }
 
@@ -51,11 +63,13 @@ class GeminiRecipeService(
         var violations = emptyList<String>()
         var bestPlan: WeeklyPlanDto? = null
         var lastError: Throwable? = null
+        var useSchema = true
 
         for (attempt in 1..MAX_ATTEMPTS) {
             onAttempt(attempt, MAX_ATTEMPTS)
             val prompt = RecipePromptBuilder.userPrompt(weekStart, preferences, violations)
             try {
+                val config = if (useSchema) schemaConfig else jsonOnlyConfig
                 val response = client.async.models.generateContent(model, prompt, config).await()
                 val text = response.text()
                     ?: throw AiGenerationException.InvalidResponse("leere Antwort")
@@ -76,7 +90,16 @@ class GeminiRecipeService(
                 lastError = e
                 violations = listOf("Die Antwort entsprach nicht dem JSON-Schema.")
             } catch (e: Throwable) {
-                throw mapError(e)
+                val mapped = mapError(e)
+                // Lehnt Gemini das Schema selbst ab (z. B. «too many states»), ohne Schema weiterversuchen.
+                if (useSchema && isSchemaRejection(e)) {
+                    Log.w(TAG, "Schema abgelehnt, wechsle auf JSON-Modus ohne Schema", e)
+                    useSchema = false
+                    lastError = mapped
+                    violations = emptyList()
+                } else {
+                    throw mapped
+                }
             }
         }
 
@@ -92,6 +115,14 @@ class GeminiRecipeService(
         const val DEFAULT_MODEL = "gemini-3.8-flash"
         const val MAX_ATTEMPTS = 3
         private const val TAG = "GeminiRecipeService"
+
+        /** Erkennt eine 400-Antwort, die sich auf das Response-Schema bezieht. */
+        fun isSchemaRejection(error: Throwable): Boolean {
+            val api = generateSequence(error) { it.cause }.filterIsInstance<ApiException>().firstOrNull()
+                ?: return false
+            val text = (api.message() ?: api.message ?: "").lowercase()
+            return api.code() == 400 && ("schema" in text || "too many states" in text)
+        }
 
         /** Übersetzt SDK- und Netzwerkfehler in [AiGenerationException]. */
         fun mapError(error: Throwable): AiGenerationException {
