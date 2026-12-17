@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Teller mit Blatt und Karotte (108dp-Raster, sichere Zone 66dp). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Teller -->
+    <path
+        android:fillColor="@color/ic_launcher_plate"
+        android:pathData="M54,26a28,28 0,1 1,0 56a28,28 0,1 1,0 -56z" />
+    <path
+        android:fillColor="@color/ic_launcher_background"
+        android:pathData="M54,33a21,21 0,1 1,0 42a21,21 0,1 1,0 -42z" />
+    <path
+        android:fillColor="@color/ic_launcher_plate"
+        android:pathData="M54,35a19,19 0,1 1,0 38a19,19 0,1 1,0 -38z" />
+    <!-- Blatt -->
+    <path
+        android:fillColor="@color/ic_launcher_leaf"
+        android:pathData="M44,62C44,50 52,42 64,41C64,53 56,61 44,62z" />
+    <path
+        android:fillColor="@color/ic_launcher_background"
+        android:pathData="M45,61.2L62.6,42.6L63.4,43.4L45.8,62z" />
+    <!-- Karotte -->
+    <path
+        android:fillColor="@color/ic_launcher_carrot"
+        android:pathData="M56,58L68,52L66,64z" />
+</vector>
