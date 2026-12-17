@@ -238,6 +238,15 @@ private fun DayCard(day: DayMenu, selected: Boolean, onClick: () -> Unit) {
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                day.breakfast?.let { breakfast ->
+                    Text(
+                        text = "Frühstück: ${breakfast.title}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Text(
                     text = "${day.starter.title} · ${day.dessert.title}",
                     style = MaterialTheme.typography.bodySmall,

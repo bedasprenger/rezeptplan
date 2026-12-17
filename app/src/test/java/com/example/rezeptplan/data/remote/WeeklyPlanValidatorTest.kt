@@ -44,6 +44,36 @@ class WeeklyPlanValidatorTest {
     }
 
     @Test
+    fun `erkennt zu langes und fehlendes Fruehstueck ohne Strukturfehler`() {
+        val days = TestPlans.validPlan().days.toMutableList()
+        days[0] = days[0].copy(breakfast = days[0].breakfast!!.copy(prepTimeMinutes = 20))
+        days[1] = days[1].copy(breakfast = null)
+        val plan = TestPlans.validPlan().copy(days = days)
+
+        assertTrue(WeeklyPlanValidator.structuralViolations(plan).isEmpty())
+        val violations = WeeklyPlanValidator.violations(plan)
+        assertTrue(violations.any { it.startsWith("Montag: Frühstück dauert 20 Min.") })
+        assertTrue(violations.any { it == "Dienstag: Das Frühstück fehlt." })
+        // Frühstück zählt nicht zum Abend-Gesamtaufwand.
+        assertEquals(43, WeeklyPlanValidator.totalMinutes(days[0]))
+    }
+
+    @Test
+    fun `meldet nur deutliche Abweichungen bei Naehrwerten pro Person`() {
+        val days = TestPlans.validPlan().days.toMutableList()
+        val heavy = days[0].mainCourse.nutrition.copy(caloriesKcal = 1400, fiberGrams = 0.0)
+        days[0] = days[0].copy(mainCourse = days[0].mainCourse.copy(nutrition = heavy))
+        // 330 statt 350 kcal Frühstück liegt innerhalb der Toleranz.
+        val lighter = days[1].breakfast!!.nutrition.copy(caloriesKcal = 660)
+        days[1] = days[1].copy(breakfast = days[1].breakfast!!.copy(nutrition = lighter))
+
+        val violations = WeeklyPlanValidator.violations(TestPlans.validPlan().copy(days = days))
+        assertTrue(violations.any { it.startsWith("Montag, Abendessen: 1100 kcal pro Person") })
+        assertTrue(violations.any { it.startsWith("Montag, Abendessen: nur 8 g Ballaststoffe") })
+        assertTrue(violations.none { it.startsWith("Dienstag") })
+    }
+
+    @Test
     fun `erkennt unerlaubte Einheiten`() {
         val plan = TestPlans.validPlan().let { p ->
             p.copy(days = p.days.mapIndexed { i, d ->

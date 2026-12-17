@@ -25,9 +25,17 @@ class WeeklyPlanDtoMapperTest {
         assertEquals(CourseType.DESSERT, plan.days[3].dessert.courseType)
         assertEquals("2026-W52-abc-d3-main", plan.days[3].mainCourse.id)
 
+        val breakfast = plan.days[2].breakfast!!
+        assertEquals(CourseType.BREAKFAST, breakfast.courseType)
+        assertEquals("2026-W52-abc-d2-breakfast", breakfast.id)
+        assertEquals(14.0, breakfast.nutrition.fiberGrams, 0.0)
+        assertEquals(listOf("Reich an Kalzium"), breakfast.nutrition.micronutrientHighlights)
+
         val items = plan.shoppingList.flatMap { it.items }.associateBy { it.name }
         assertEquals(420.0, items.getValue("Nüsslisalat").totalAmount, 0.0)
         assertEquals(7.0, items.getValue("Olivenöl").totalAmount, 0.0)
+        // Frühstück fliesst in die Einkaufsliste ein: 7 × 360 g + 7 × 180 g Joghurt.
+        assertEquals(3780.0, items.getValue("Joghurt nature").totalAmount, 0.0)
         assertEquals(ShoppingCategoryType.PRODUCE, plan.shoppingList.first().type)
     }
 
@@ -57,6 +65,7 @@ class WeeklyPlanDtoMapperTest {
         """.trimIndent()
         val dto = json.decodeFromString(WeeklyPlanDto.serializer(), input)
         val plan = mapper.toDomain(dto, "2026-W52", "x")
+        assertEquals(null, plan.days.single().breakfast)
         val tofu = plan.days.single().mainCourse.ingredients.single()
         assertEquals(400.0, tofu.amount, 0.0001)
         assertEquals("g", tofu.unit)

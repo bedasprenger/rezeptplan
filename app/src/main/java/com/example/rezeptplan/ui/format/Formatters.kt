@@ -27,6 +27,7 @@ object Formatters {
     fun minutes(minutes: Int): String = "$minutes Min."
 
     fun courseLabel(courseType: CourseType): String = when (courseType) {
+        CourseType.BREAKFAST -> "Frühstück"
         CourseType.STARTER -> "Vorspeise"
         CourseType.MAIN -> "Hauptgang"
         CourseType.DESSERT -> "Dessert"
@@ -38,20 +39,27 @@ object Formatters {
         proteinGrams = nutrition.proteinGrams / SERVINGS,
         carbsGrams = nutrition.carbsGrams / SERVINGS,
         fatGrams = nutrition.fatGrams / SERVINGS,
+        fiberGrams = nutrition.fiberGrams / SERVINGS,
+        micronutrientHighlights = nutrition.micronutrientHighlights,
     )
 
     /** Summe der Nährwerte aller drei Gänge eines Abends pro Person. */
-    fun dayPerPerson(day: DayMenu): NutritionInfo {
-        val courses = listOf(day.starter, day.mainCourse, day.dessert).map { it.nutrition }
-        return perPerson(
-            NutritionInfo(
-                caloriesKcal = courses.sumOf { it.caloriesKcal },
-                proteinGrams = courses.sumOf { it.proteinGrams },
-                carbsGrams = courses.sumOf { it.carbsGrams },
-                fatGrams = courses.sumOf { it.fatGrams },
-            ),
-        )
-    }
+    fun dayPerPerson(day: DayMenu): NutritionInfo =
+        sumPerPerson(listOf(day.starter, day.mainCourse, day.dessert).map { it.nutrition })
+
+    /** Nährwerte des ganzen Tages (Frühstück und Abendessen) pro Person. */
+    fun fullDayPerPerson(day: DayMenu): NutritionInfo =
+        sumPerPerson(listOfNotNull(day.breakfast, day.starter, day.mainCourse, day.dessert).map { it.nutrition })
+
+    private fun sumPerPerson(courses: List<NutritionInfo>): NutritionInfo = perPerson(
+        NutritionInfo(
+            caloriesKcal = courses.sumOf { it.caloriesKcal },
+            proteinGrams = courses.sumOf { it.proteinGrams },
+            carbsGrams = courses.sumOf { it.carbsGrams },
+            fatGrams = courses.sumOf { it.fatGrams },
+            fiberGrams = courses.sumOf { it.fiberGrams },
+        ),
+    )
 
     fun kcal(value: Int): String = "${amountFormat().format(value)} kcal"
 

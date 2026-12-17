@@ -11,7 +11,7 @@ import java.util.Locale
 import kotlin.math.roundToLong
 
 /**
- * Fasst alle Zutaten der 21 Einzelrezepte einer Woche (7 Tage × Vorspeise, Hauptgang, Dessert)
+ * Fasst alle Zutaten der Einzelrezepte einer Woche (7 Tage × Frühstück, Vorspeise, Hauptgang, Dessert)
  * zu einer Einkaufsliste zusammen.
  *
  * - Gruppierung nach Name (ohne Gross-/Kleinschreibung und überflüssige Leerzeichen) und Einheit.
@@ -31,7 +31,7 @@ class ShoppingListConsolidator {
         days: List<DayMenu>,
         checkedItemKeys: Set<String> = emptySet(),
     ): List<ShoppingCategory> = consolidate(
-        recipes = days.flatMap { listOf(it.starter, it.mainCourse, it.dessert) },
+        recipes = days.flatMap { listOfNotNull(it.breakfast, it.starter, it.mainCourse, it.dessert) },
         checkedItemKeys = checkedItemKeys,
     )
 

@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.example.rezeptplan.domain.model.NutritionInfo
 import com.example.rezeptplan.ui.format.Formatters
 
-/** Nährwert-Badges (kcal, Protein, Kohlenhydrate, Fett) – Werte pro Person. */
+/** Nährwert-Badges (kcal, Protein, Kohlenhydrate, Fett, Ballaststoffe, Mikronährstoffe) – Werte pro Person. */
 @Composable
 fun NutritionBadges(
     nutritionPerPerson: NutritionInfo,
@@ -29,6 +29,16 @@ fun NutritionBadges(
         Badge("Protein ${Formatters.grams(nutritionPerPerson.proteinGrams)}", colors.secondaryContainer, colors.onSecondaryContainer)
         Badge("KH ${Formatters.grams(nutritionPerPerson.carbsGrams)}", colors.tertiaryContainer, colors.onTertiaryContainer)
         Badge("Fett ${Formatters.grams(nutritionPerPerson.fatGrams)}", colors.surfaceContainerHigh, colors.onSurface)
+        if (nutritionPerPerson.fiberGrams > 0.0) {
+            Badge(
+                "Ballaststoffe ${Formatters.grams(nutritionPerPerson.fiberGrams)}",
+                colors.surfaceContainerHigh,
+                colors.onSurface,
+            )
+        }
+        nutritionPerPerson.micronutrientHighlights.forEach { highlight ->
+            Badge(highlight, colors.secondaryContainer.copy(alpha = 0.6f), colors.onSecondaryContainer)
+        }
         Text(
             text = "pro Person",
             style = MaterialTheme.typography.labelMedium,

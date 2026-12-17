@@ -16,6 +16,8 @@ data class DayMenuDto(
     val mainProteinSource: String,
     /** Hauptgemüse des Hauptgangs (für die Abwechslungsprüfung). */
     val mainVegetable: String,
+    /** Leichtes Frühstück; optional, damit ältere Antworten/Fallbacks weiter parsen. */
+    val breakfast: RecipeDto? = null,
     val starter: RecipeDto,
     val mainCourse: RecipeDto,
     val dessert: RecipeDto,
@@ -38,6 +40,8 @@ data class NutritionDto(
     val proteinGrams: Double,
     val carbsGrams: Double,
     val fatGrams: Double,
+    val fiberGrams: Double = 0.0,
+    val micronutrientHighlights: List<String> = emptyList(),
 )
 
 @Serializable
