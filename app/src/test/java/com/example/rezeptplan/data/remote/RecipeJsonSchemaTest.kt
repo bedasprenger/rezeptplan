@@ -9,7 +9,7 @@ class RecipeJsonSchemaTest {
     @Test
     fun `Schema enthaelt alle Pflichtfelder`() {
         val json = RecipeJsonSchema.weeklyPlan.toString()
-        listOf("days", "starter", "mainCourse", "dessert", "ingredients", "steps", "imagePrompt", "mainProteinSource")
+        listOf("days", "breakfast", "fiberGrams", "micronutrientHighlights", "starter", "mainCourse", "dessert", "ingredients", "steps", "imagePrompt", "mainProteinSource")
             .forEach { assertTrue("fehlt: $it", json.contains(it)) }
     }
 
@@ -34,5 +34,10 @@ class RecipeJsonSchemaTest {
         assertTrue(RecipePromptBuilder.systemInstruction.contains("45 Minuten"))
         assertTrue(RecipePromptBuilder.systemInstruction.contains("g, ml, Stück, EL, TL"))
         assertTrue(RecipePromptBuilder.systemInstruction.contains("SPICES_OILS"))
+        assertTrue(RecipePromptBuilder.systemInstruction.contains("über 65"))
+        assertTrue(RecipePromptBuilder.systemInstruction.contains("wenig Bewegung"))
+        assertTrue(RecipePromptBuilder.systemInstruction.contains("Frühstück"))
+        assertTrue(RecipePromptBuilder.systemInstruction.contains("Vitamin-C"))
+        assertTrue(RecipePromptBuilder.jsonShapeHint.contains("\"breakfast\""))
     }
 }

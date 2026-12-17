@@ -1,5 +1,6 @@
 package com.example.rezeptplan.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -42,4 +43,10 @@ data class NutritionEmbedded(
     val proteinGrams: Double,
     val carbsGrams: Double,
     val fatGrams: Double,
+    /** Seit DB-Version 2. */
+    @ColumnInfo(defaultValue = "0")
+    val fiberGrams: Double = 0.0,
+    /** Seit DB-Version 2; als JSON-Liste gespeichert. */
+    @ColumnInfo(defaultValue = "[]")
+    val micronutrientHighlights: List<String> = emptyList(),
 )

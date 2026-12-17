@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
@@ -33,6 +34,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,6 +65,7 @@ fun ShoppingListPane(
     var hideChecked by rememberSaveable { mutableStateOf(false) }
     var confirmReset by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
+    val printer = remember { ShoppingListPrinter() }
 
     val allItems = plan.shoppingList.flatMap { it.items }
     val checkedCount = allItems.count { it.isChecked }
@@ -98,6 +101,9 @@ fun ShoppingListPane(
                             color = MaterialTheme.colorScheme.primary,
                         )
                         Text("Wochen-Einkauf für 2 Personen", style = MaterialTheme.typography.headlineMedium)
+                    }
+                    IconButton(onClick = { printer.print(context, plan, includeChecked = !hideChecked) }) {
+                        Icon(Icons.Outlined.Print, contentDescription = "Einkaufsliste drucken")
                     }
                     IconButton(onClick = { context.startActivity(shareIntent(plan)) }) {
                         Icon(Icons.Outlined.Share, contentDescription = "Einkaufsliste teilen")

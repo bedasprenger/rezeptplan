@@ -24,10 +24,19 @@ class FormattersTest {
             nutrition = NutritionInfo(kcal, p, 10.0, 4.0), ingredients = emptyList(), steps = emptyList(),
             imagePrompt = "",
         )
-        val day = DayMenu("Montag", r(200, 10.0), r(1000, 60.0), r(301, 20.0), 40)
+        val day = DayMenu(
+            dayOfWeek = "Montag",
+            starter = r(200, 10.0),
+            mainCourse = r(1000, 60.0),
+            dessert = r(301, 20.0),
+            totalPrepTimeMinutes = 40,
+            breakfast = r(400, 20.0),
+        )
         val perPerson = Formatters.dayPerPerson(day)
         assertEquals(751, perPerson.caloriesKcal)
         assertEquals(45.0, perPerson.proteinGrams, 0.0)
         assertEquals(15.0, perPerson.carbsGrams, 0.0)
+        // Ganzer Tag inkl. Frühstück.
+        assertEquals(951, Formatters.fullDayPerPerson(day).caloriesKcal)
     }
 }

@@ -5,6 +5,7 @@ import com.example.rezeptplan.data.remote.dto.RecipeDto
 import com.example.rezeptplan.data.remote.dto.WeeklyPlanDto
 import com.example.rezeptplan.domain.model.ShoppingCategoryType
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * Prüft einen KI-Wochenplan gegen die fachlichen Regeln des Skills.
@@ -18,7 +19,7 @@ object WeeklyPlanValidator {
     fun structuralViolations(plan: WeeklyPlanDto): List<String> = buildList {
         if (plan.days.size != 7) add("Der Plan muss genau 7 Tage enthalten (geliefert: ${plan.days.size}).")
         plan.days.forEachIndexed { index, day ->
-            listOf(day.starter, day.mainCourse, day.dessert).forEach { recipe ->
+            coursesOf(day).forEach { recipe ->
                 if (recipe.title.isBlank()) add("${dayName(index)}: Ein Gang hat keinen Titel.")
                 if (recipe.ingredients.isEmpty()) add("${dayName(index)}, ${recipe.title}: keine Zutaten.")
                 if (recipe.steps.isEmpty()) add("${dayName(index)}, ${recipe.title}: keine Zubereitungsschritte.")
@@ -42,7 +43,32 @@ object WeeklyPlanValidator {
             if (total > RecipeJsonSchema.MAX_TOTAL_MINUTES) {
                 add("$name: Gesamtaufwand $total Min. (max. ${RecipeJsonSchema.MAX_TOTAL_MINUTES}).")
             }
-            listOf(day.starter, day.mainCourse, day.dessert).forEach { addAll(ingredientViolations(name, it)) }
+            // Fehlendes Frühstück ist kein Strukturfehler: Notfalls bleibt der Abendplan nutzbar.
+            if (day.breakfast == null) add("$name: Das Frühstück fehlt.")
+            day.breakfast?.let { breakfast ->
+                if (breakfast.prepTimeMinutes > RecipeJsonSchema.MAX_BREAKFAST_MINUTES) {
+                    add("$name: Frühstück dauert ${breakfast.prepTimeMinutes} Min. (max. ${RecipeJsonSchema.MAX_BREAKFAST_MINUTES}).")
+                }
+                addAll(
+                    nutritionViolations(
+                        label = "$name, Frühstück",
+                        recipes = listOf(breakfast),
+                        kcalRange = NutritionTargets.BREAKFAST_KCAL,
+                        minProtein = NutritionTargets.BREAKFAST_MIN_PROTEIN,
+                        minFiber = NutritionTargets.BREAKFAST_MIN_FIBER,
+                    ),
+                )
+            }
+            addAll(
+                nutritionViolations(
+                    label = "$name, Abendessen",
+                    recipes = listOf(day.starter, day.mainCourse, day.dessert),
+                    kcalRange = NutritionTargets.DINNER_KCAL,
+                    minProtein = NutritionTargets.DINNER_MIN_PROTEIN,
+                    minFiber = NutritionTargets.DINNER_MIN_FIBER,
+                ),
+            )
+            coursesOf(day).forEach { addAll(ingredientViolations(name, it)) }
         }
 
         plan.days.zipWithNext().forEachIndexed { index, (today, tomorrow) ->
@@ -56,6 +82,38 @@ object WeeklyPlanValidator {
         }
     }
 
+    /** Alle vorhandenen Gänge eines Tages inkl. Frühstück. */
+    fun coursesOf(day: DayMenuDto): List<RecipeDto> =
+        listOfNotNull(day.breakfast, day.starter, day.mainCourse, day.dessert)
+
+    /**
+     * Prüft Energie, Protein und Ballaststoffe pro Person. Gemeldet wird nur eine deutliche
+     * Abweichung (Toleranz), weil KI-Nährwerte Schätzungen sind und jeder Neuversuch API-Kontingent kostet.
+     */
+    private fun nutritionViolations(
+        label: String,
+        recipes: List<RecipeDto>,
+        kcalRange: IntRange,
+        minProtein: Double,
+        minFiber: Double,
+    ): List<String> = buildList {
+        val persons = NutritionTargets.PERSONS
+        val tolerance = NutritionTargets.KCAL_TOLERANCE
+        val kcal = recipes.sumOf { it.nutrition.caloriesKcal } / persons
+        val protein = recipes.sumOf { it.nutrition.proteinGrams } / persons
+        val fiber = recipes.sumOf { it.nutrition.fiberGrams } / persons
+        if (kcal < kcalRange.first * (1 - tolerance) || kcal > kcalRange.last * (1 + tolerance)) {
+            add("$label: $kcal kcal pro Person (Ziel ${kcalRange.first}–${kcalRange.last} kcal).")
+        }
+        if (protein < minProtein * (1 - tolerance)) {
+            add("$label: nur ${protein.roundToInt()} g Protein pro Person (mind. ${minProtein.roundToInt()} g).")
+        }
+        if (fiber < minFiber * (1 - tolerance)) {
+            add("$label: nur ${fiber.roundToInt()} g Ballaststoffe pro Person (mind. ${minFiber.roundToInt()} g).")
+        }
+    }
+
+    /** Arbeitsaufwand des Abendessens (ohne Frühstück). */
     fun totalMinutes(day: DayMenuDto): Int =
         day.starter.prepTimeMinutes + day.mainCourse.prepTimeMinutes + day.dessert.prepTimeMinutes
 

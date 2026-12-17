@@ -12,11 +12,28 @@ object TestPlans {
     private val proteins = listOf("Lachs", "Linsen", "Poulet", "Tofu", "Eier", "Kichererbsen", "Rindfleisch")
     private val vegetables = listOf("Brokkoli", "Lauch", "Rüebli", "Spinat", "Kürbis", "Fenchel", "Rosenkohl")
 
-    fun recipe(title: String, minutes: Int, vararg ingredients: IngredientDto) = RecipeDto(
+    /** Standard-Nährwerte (beide Portionen): 3 Gänge ergeben 600 kcal, 30 g Protein, 12 g Ballaststoffe p. P. */
+    val dinnerCourseNutrition = NutritionDto(
+        caloriesKcal = 400, proteinGrams = 20.0, carbsGrams = 40.0, fatGrams = 12.0, fiberGrams = 8.0,
+        micronutrientHighlights = listOf("Vitamin C"),
+    )
+
+    /** Frühstück (beide Portionen): 350 kcal, 16 g Protein, 7 g Ballaststoffe p. P. */
+    val breakfastNutrition = NutritionDto(
+        caloriesKcal = 700, proteinGrams = 32.0, carbsGrams = 80.0, fatGrams = 20.0, fiberGrams = 14.0,
+        micronutrientHighlights = listOf("Reich an Kalzium"),
+    )
+
+    fun recipe(
+        title: String,
+        minutes: Int,
+        vararg ingredients: IngredientDto,
+        nutrition: NutritionDto = dinnerCourseNutrition,
+    ) = RecipeDto(
         title = title,
         description = "Beschreibung $title",
         prepTimeMinutes = minutes,
-        nutrition = NutritionDto(caloriesKcal = 400, proteinGrams = 20.0, carbsGrams = 40.0, fatGrams = 12.0),
+        nutrition = nutrition,
         ingredients = ingredients.toList().ifEmpty { listOf(IngredientDto("Salz", 1.0, "TL", "SPICES_OILS")) },
         steps = listOf("Schritt 1", "Schritt 2"),
         imagePrompt = "A plate of $title",
@@ -29,6 +46,13 @@ object TestPlans {
                 dayOfWeek = day,
                 mainProteinSource = proteins[index],
                 mainVegetable = vegetables[index],
+                breakfast = recipe(
+                    "Frühstück $index",
+                    7,
+                    IngredientDto("Joghurt nature", 360.0, "g", "DAIRY_EGGS"),
+                    IngredientDto("Haferflocken", 80.0, "g", "PANTRY"),
+                    nutrition = breakfastNutrition,
+                ),
                 starter = recipe("Vorspeise $index", 8, IngredientDto("Nüsslisalat", 60.0, "g", "PRODUCE")),
                 mainCourse = recipe(
                     "Hauptgang $index",

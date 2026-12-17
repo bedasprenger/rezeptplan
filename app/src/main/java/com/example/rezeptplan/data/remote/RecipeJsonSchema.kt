@@ -19,6 +19,7 @@ object RecipeJsonSchema {
 
     val ALLOWED_UNITS = listOf("g", "ml", "Stück", "EL", "TL")
 
+    const val MAX_BREAKFAST_MINUTES = 10
     const val MAX_STARTER_MINUTES = 10
     const val MAX_MAIN_MINUTES = 30
     const val MAX_DESSERT_MINUTES = 15
@@ -33,6 +34,7 @@ object RecipeJsonSchema {
                     "dayOfWeek" to stringSchema(),
                     "mainProteinSource" to stringSchema(),
                     "mainVegetable" to stringSchema(),
+                    "breakfast" to recipe,
                     "starter" to recipe,
                     "mainCourse" to recipe,
                     "dessert" to recipe,
@@ -50,6 +52,8 @@ object RecipeJsonSchema {
             "proteinGrams" to typeSchema("NUMBER"),
             "carbsGrams" to typeSchema("NUMBER"),
             "fatGrams" to typeSchema("NUMBER"),
+            "fiberGrams" to typeSchema("NUMBER"),
+            "micronutrientHighlights" to arraySchema(stringSchema()),
         ),
         "ingredients" to arraySchema(
             objectSchema(

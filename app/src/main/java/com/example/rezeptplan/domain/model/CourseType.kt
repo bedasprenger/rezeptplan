@@ -1,6 +1,6 @@
 package com.example.rezeptplan.domain.model
 
-/** Gang innerhalb eines Abendessens. */
+/** Mahlzeit bzw. Gang eines Tages. */
 enum class CourseType {
-    STARTER, MAIN, DESSERT
+    BREAKFAST, STARTER, MAIN, DESSERT
 }

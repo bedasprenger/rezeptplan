@@ -23,15 +23,21 @@ class WeeklyPlanDtoMapper(
      */
     fun toDomain(dto: WeeklyPlanDto, weekId: String, generationId: String): WeeklyPlan {
         val days = dto.days.take(7).mapIndexed { index, day ->
+            val breakfast = day.breakfast?.toDomain(
+                recipeId(weekId, generationId, index, CourseType.BREAKFAST),
+                CourseType.BREAKFAST,
+            )
             val starter = day.starter.toDomain(recipeId(weekId, generationId, index, CourseType.STARTER), CourseType.STARTER)
             val main = day.mainCourse.toDomain(recipeId(weekId, generationId, index, CourseType.MAIN), CourseType.MAIN)
             val dessert = day.dessert.toDomain(recipeId(weekId, generationId, index, CourseType.DESSERT), CourseType.DESSERT)
             DayMenu(
                 // Wochentag immer aus der Position ableiten (robust gegenüber KI-Abweichungen).
                 dayOfWeek = WeeklyPlanValidator.WEEK_DAYS[index],
+                breakfast = breakfast,
                 starter = starter,
                 mainCourse = main,
                 dessert = dessert,
+                // Nur das Abendessen (Frühstück zählt nicht zum 45-Minuten-Aufwand).
                 totalPrepTimeMinutes = starter.prepTimeMinutes + main.prepTimeMinutes + dessert.prepTimeMinutes,
             )
         }
@@ -54,6 +60,12 @@ class WeeklyPlanDtoMapper(
             proteinGrams = nutrition.proteinGrams.coerceAtLeast(0.0),
             carbsGrams = nutrition.carbsGrams.coerceAtLeast(0.0),
             fatGrams = nutrition.fatGrams.coerceAtLeast(0.0),
+            fiberGrams = nutrition.fiberGrams.coerceAtLeast(0.0),
+            micronutrientHighlights = nutrition.micronutrientHighlights
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+                .take(MAX_HIGHLIGHTS),
         ),
         ingredients = ingredients.map { it.toDomain() },
         steps = steps.map { it.trim() }.filter { it.isNotEmpty() },
@@ -74,4 +86,8 @@ class WeeklyPlanDtoMapper(
 
     private fun recipeId(weekId: String, generationId: String, dayIndex: Int, courseType: CourseType) =
         "$weekId-$generationId-d$dayIndex-${courseType.name.lowercase()}"
+
+    private companion object {
+        const val MAX_HIGHLIGHTS = 4
+    }
 }

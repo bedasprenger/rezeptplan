@@ -22,6 +22,8 @@ fun RecipeEntity.toDomain() = Recipe(
         proteinGrams = nutrition.proteinGrams,
         carbsGrams = nutrition.carbsGrams,
         fatGrams = nutrition.fatGrams,
+        fiberGrams = nutrition.fiberGrams,
+        micronutrientHighlights = nutrition.micronutrientHighlights,
     ),
     ingredients = ingredients,
     steps = steps,
@@ -42,6 +44,8 @@ fun Recipe.toEntity(weekId: String, dayIndex: Int) = RecipeEntity(
         proteinGrams = nutrition.proteinGrams,
         carbsGrams = nutrition.carbsGrams,
         fatGrams = nutrition.fatGrams,
+        fiberGrams = nutrition.fiberGrams,
+        micronutrientHighlights = nutrition.micronutrientHighlights,
     ),
     ingredients = ingredients,
     steps = steps,
@@ -67,6 +71,7 @@ fun assembleWeeklyPlan(
         val dessert = courses[CourseType.DESSERT] ?: return@mapNotNull null
         DayMenu(
             dayOfWeek = day.dayOfWeek,
+            breakfast = courses[CourseType.BREAKFAST]?.toDomain(),
             starter = starter.toDomain(),
             mainCourse = main.toDomain(),
             dessert = dessert.toDomain(),
@@ -92,7 +97,7 @@ fun WeeklyPlan.toEntities(createdAtMillis: Long): Triple<WeeklyPlanEntity, List<
         )
     }
     val recipeEntities = days.flatMapIndexed { index, day ->
-        listOf(day.starter, day.mainCourse, day.dessert).map { it.toEntity(weekId, index) }
+        listOfNotNull(day.breakfast, day.starter, day.mainCourse, day.dessert).map { it.toEntity(weekId, index) }
     }
     return Triple(planEntity, dayEntities, recipeEntities)
 }

@@ -174,7 +174,7 @@ class MainViewModel(
     companion object {
         private fun countMissingImages(plan: WeeklyPlan?): Int =
             plan?.days.orEmpty()
-                .flatMap { listOf(it.starter, it.mainCourse, it.dessert) }
+                .flatMap { listOfNotNull(it.breakfast, it.starter, it.mainCourse, it.dessert) }
                 .count { recipe -> recipe.localImagePath?.let { File(it).isFile } != true }
 
         private fun GenerationProgress.toStatus(): GenerationStatus = when (this) {

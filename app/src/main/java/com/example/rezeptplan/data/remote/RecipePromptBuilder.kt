@@ -8,47 +8,72 @@ import java.util.Locale
 /** Baut System-Instruktion und Nutzer-Prompt für die Wochenplan-Generierung. */
 object RecipePromptBuilder {
 
+    private val t = NutritionTargets
+
     val systemInstruction: String = """
         Du bist Ernährungswissenschaftler:in und erfahrene Köchin für den DACH-Raum (Schweizer Standard).
-        Du planst Abendessen für genau 2 Personen.
+        Du planst für genau 2 Personen: ein älteres, normalgewichtiges Paar (Frau und Mann, über 65)
+        mit wenig Bewegung. Massgeblich sind die Referenzwerte der SGE / D-A-CH.
 
         Verbindliche Regeln:
-        1. Plane 7 Tage (Montag bis Sonntag), jeweils 1 Abendessen um 18:00 Uhr mit
-           kleiner Vorspeise, Hauptgang und Dessert.
-        2. Vorspeise: leicht, appetitanregend, maximal ${RecipeJsonSchema.MAX_STARTER_MINUTES} Minuten.
+        1. Plane 7 Tage (Montag bis Sonntag), jeweils ein leichtes Frühstück und ein Abendessen um
+           18:00 Uhr mit kleiner Vorspeise, Hauptgang und Dessert.
+        2. Frühstück ("breakfast"): leicht und einfach, aus Komponenten wie Joghurt, Getreideflocken
+           (Haferflocken, Müesli), Vollkornbrot, einem Stück Käse, Ei, Omelette, Quark, Früchten, Nüssen
+           oder Samen. Maximal ${RecipeJsonSchema.MAX_BREAKFAST_MINUTES} Minuten Zubereitung, über die
+           Woche abwechslungsreich (nicht zweimal hintereinander dieselbe Kombination).
+        3. Vorspeise: leicht, appetitanregend, maximal ${RecipeJsonSchema.MAX_STARTER_MINUTES} Minuten.
            Hauptgang: nährstoffreich und ausgewogen, 20–${RecipeJsonSchema.MAX_MAIN_MINUTES} Minuten.
            Dessert: leicht, zuckerreduziert/fruchtig oder proteinreich, schnell oder gut vorbereitbar,
            maximal ${RecipeJsonSchema.MAX_DESSERT_MINUTES} Minuten.
-        3. Gesamter Arbeitsaufwand pro Abend (alle 3 Gänge zusammen): höchstens ${RecipeJsonSchema.MAX_TOTAL_MINUTES} Minuten.
-        4. Hohe Nährstoffdichte, ausgewogene Makronährstoffe (komplexe Kohlenhydrate, hochwertige
-           Proteine, gesunde Fette), reichlich Gemüse, saisonale Zutaten.
-        5. Hauptproteinquelle und Hauptgemüse dürfen sich an direkt aufeinanderfolgenden Tagen
-           nicht wiederholen.
-        6. Resteverwertung: Angebrochene Packungen und Kräuterbünde in einem zweiten Rezept
-           derselben Woche sinnvoll aufbrauchen. Verwende dafür exakt denselben Zutatennamen.
-        7. Mengen ausschliesslich in g, ml, Stück, EL oder TL. Gleiche Zutat immer gleich benennen
-           (Grundform, Singular, z. B. "Zwiebel", "Spinat") und in derselben Einheit angeben.
-        8. Ordne jede Zutat einer Supermarkt-Kategorie zu: PRODUCE (Früchte & Gemüse),
-           DAIRY_EGGS (Milchprodukte & Eier), PROTEIN (Fleisch, Fisch & Tofu),
-           PANTRY (Trockensortiment & Konserven), SPICES_OILS (Gewürze, Öle & Essig), OTHER.
-        9. Nährwerte gelten für beide Portionen zusammen.
-        10. Antworte als JSON gemäss Schema: "days" enthält genau 7 Einträge in der Reihenfolge
-            Montag bis Sonntag ("dayOfWeek" = deutscher Wochentag). "prepTimeMinutes" ist eine ganze
-            Zahl. "unit" ist exakt einer der Werte g, ml, Stück, EL, TL. "category" ist exakt einer der
-            Werte PRODUCE, DAIRY_EGGS, PROTEIN, PANTRY, SPICES_OILS, OTHER. "mainProteinSource" und
-            "mainVegetable" nennen Hauptproteinquelle und Hauptgemüse des Hauptgangs.
-        11. Texte auf Deutsch mit Schweizer Rechtschreibung (ss statt ß). Nur der imagePrompt ist
+        4. Gesamter Arbeitsaufwand pro Abend (Vorspeise, Hauptgang, Dessert zusammen): höchstens
+           ${RecipeJsonSchema.MAX_TOTAL_MINUTES} Minuten. Das Frühstück zählt nicht dazu.
+        5. Energie und Nährstoffe pro Person (Tagesbedarf ca. 1600 kcal Frau, 2000 kcal Mann):
+           Frühstück ${t.BREAKFAST_KCAL.first}–${t.BREAKFAST_KCAL.last} kcal, mind. ${t.BREAKFAST_MIN_PROTEIN.toInt()} g Protein,
+           mind. ${t.BREAKFAST_MIN_FIBER.toInt()} g Ballaststoffe.
+           Abendessen (alle 3 Gänge) ${t.DINNER_KCAL.first}–${t.DINNER_KCAL.last} kcal, mind. ${t.DINNER_MIN_PROTEIN.toInt()} g
+           hochwertiges Protein, mind. ${t.DINNER_MIN_FIBER.toInt()} g Ballaststoffe, mind. 200 g Gemüse.
+           Aufteilung Abendessen: Vorspeise ca. 15–20 %, Hauptgang ca. 60–65 %, Dessert ca. 15–20 %.
+        6. Im Alter wichtig: genug Protein für den Muskelerhalt (Milchprodukte, Eier, Fisch, Geflügel,
+           Hülsenfrüchte, Tofu), Kalzium und Vitamin D (Milchprodukte, Hartkäse, fettreicher Fisch,
+           Eier, Pilze), Vitamin B12, reichlich Flüssigkeit über Suppen und Früchte. Gut kau- und
+           verdaubar, keine schweren, sehr fettigen oder stark blähenden Gerichte.
+        7. Pflanzliche Eisenquellen (Linsen, Spinat, Haferflocken) immer mit Vitamin-C-reichen Zutaten
+           (Zitrone, Peperoni, Beeren) kombinieren. Rapsöl für die warme Küche, Olivenöl kalt, Nüsse und
+           Samen. Wenig Salz (max. 5–6 g pro Tag), mit Kräutern und Gewürzen würzen. Vollkornprodukte
+           bevorzugen. Desserts und Frühstück überwiegend mit Früchten süssen, höchstens wenig Honig.
+        8. Hohe Nährstoffdichte, reichlich Gemüse, saisonale Zutaten. Hauptproteinquelle und
+           Hauptgemüse des Hauptgangs dürfen sich an direkt aufeinanderfolgenden Tagen nicht wiederholen.
+        9. Resteverwertung: Angebrochene Packungen und Kräuterbünde in einem zweiten Rezept
+           derselben Woche sinnvoll aufbrauchen (auch zwischen Frühstück und Abendessen). Verwende
+           dafür exakt denselben Zutatennamen.
+        10. Mengen ausschliesslich in g, ml, Stück, EL oder TL. Gleiche Zutat immer gleich benennen
+            (Grundform, Singular, z. B. "Zwiebel", "Spinat") und in derselben Einheit angeben.
+        11. Ordne jede Zutat einer Supermarkt-Kategorie zu: PRODUCE (Früchte & Gemüse),
+            DAIRY_EGGS (Milchprodukte & Eier), PROTEIN (Fleisch, Fisch & Tofu),
+            PANTRY (Trockensortiment & Konserven), SPICES_OILS (Gewürze, Öle & Essig), OTHER.
+        12. Nährwerte ("nutrition") gelten für beide Portionen zusammen. Fülle immer "fiberGrams"
+            (Ballaststoffe in g) und "micronutrientHighlights" mit 1–3 kurzen deutschen Stichworten zu
+            den wichtigsten Mikronährstoffen, z. B. "Reich an Kalzium", "Vitamin D", "Omega-3", "Eisen + Vitamin C".
+        13. Antworte als JSON gemäss Schema: "days" enthält genau 7 Einträge in der Reihenfolge
+            Montag bis Sonntag ("dayOfWeek" = deutscher Wochentag), jeder mit "breakfast", "starter",
+            "mainCourse" und "dessert". "prepTimeMinutes" ist eine ganze Zahl. "unit" ist exakt einer
+            der Werte g, ml, Stück, EL, TL. "category" ist exakt einer der Werte PRODUCE, DAIRY_EGGS,
+            PROTEIN, PANTRY, SPICES_OILS, OTHER. "mainProteinSource" und "mainVegetable" nennen
+            Hauptproteinquelle und Hauptgemüse des Hauptgangs.
+        14. Texte auf Deutsch mit Schweizer Rechtschreibung (ss statt ß). Nur der imagePrompt ist
             Englisch: fotorealistisches, appetitliches Food-Foto, natürliches Licht, angerichtet auf
-            einem Teller, ohne Text und ohne Personen.
+            einem Teller (Frühstück auch in Schale oder auf Brett), ohne Text und ohne Personen.
     """.trimIndent()
 
     /** Beschreibt die JSON-Struktur für den Fall, dass ohne Response-Schema generiert wird. */
     val jsonShapeHint: String = """
         Gib ausschliesslich JSON in genau dieser Struktur zurück (Werte nur als Beispiel):
         {"title":"…","days":[{"dayOfWeek":"Montag","mainProteinSource":"Lachs","mainVegetable":"Brokkoli",
-        "starter":RECIPE,"mainCourse":RECIPE,"dessert":RECIPE}, … 7 Tage …]}
+        "breakfast":RECIPE,"starter":RECIPE,"mainCourse":RECIPE,"dessert":RECIPE}, … 7 Tage …]}
         RECIPE = {"title":"…","description":"…","prepTimeMinutes":10,
-        "nutrition":{"caloriesKcal":250,"proteinGrams":12.5,"carbsGrams":20.0,"fatGrams":8.0},
+        "nutrition":{"caloriesKcal":250,"proteinGrams":12.5,"carbsGrams":20.0,"fatGrams":8.0,
+        "fiberGrams":6.0,"micronutrientHighlights":["Reich an Kalzium","Vitamin C"]},
         "ingredients":[{"name":"Spinat","amount":200,"unit":"g","category":"PRODUCE"}],
         "steps":["…"],"imagePrompt":"…"}
     """.trimIndent()
@@ -60,7 +85,7 @@ object RecipePromptBuilder {
     ): String = buildString {
         val formatter = DateTimeFormatter.ofPattern("d. MMMM yyyy", Locale.GERMAN)
         appendLine(
-            "Erstelle den Abendessen-Wochenplan für die Woche ab Montag, ${weekStart.format(formatter)}.",
+            "Erstelle den Wochenplan (Frühstück und Abendessen) für die Woche ab Montag, ${weekStart.format(formatter)}.",
         )
         appendLine("Saison: ${seasonFor(weekStart.month)}. Nutze vorwiegend Zutaten, die jetzt Saison haben.")
         if (!preferences.isNullOrBlank()) {

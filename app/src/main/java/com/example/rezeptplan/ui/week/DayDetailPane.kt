@@ -56,6 +56,11 @@ fun DayDetailPane(
         item(key = "header") {
             DayHeader(day, showBackButton, onBack, onStartCookingMode)
         }
+        day.breakfast?.let { breakfast ->
+            item(key = "breakfast-label") { SectionLabel("Frühstück") }
+            item(key = breakfast.id) { CourseCard(breakfast) }
+            item(key = "dinner-label") { SectionLabel("Abendessen, 18:00 Uhr") }
+        }
         items(
             items = listOf(day.starter, day.mainCourse, day.dessert),
             key = { it.id },
@@ -63,6 +68,15 @@ fun DayDetailPane(
             CourseCard(recipe)
         }
     }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.primary,
+    )
 }
 
 @Composable
@@ -82,7 +96,7 @@ private fun DayHeader(
             }
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = "${day.dayOfWeek}, 18:00 Uhr",
+                    text = if (day.breakfast != null) day.dayOfWeek else "${day.dayOfWeek}, 18:00 Uhr",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -101,10 +115,20 @@ private fun DayHeader(
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             )
             Badge(
-                text = "${Formatters.kcal(perPerson.caloriesKcal)} pro Person",
+                text = "Abendessen ${Formatters.kcal(perPerson.caloriesKcal)} p. P.",
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             )
+            if (day.breakfast != null) {
+                val fullDay = Formatters.fullDayPerPerson(day)
+                Badge(
+                    text = "Tag ${Formatters.kcal(fullDay.caloriesKcal)} · " +
+                        "Protein ${Formatters.grams(fullDay.proteinGrams)} · " +
+                        "Ballaststoffe ${Formatters.grams(fullDay.fiberGrams)} p. P.",
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
+            }
             Button(onClick = onStartCookingMode) {
                 Icon(Icons.Outlined.Restaurant, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
