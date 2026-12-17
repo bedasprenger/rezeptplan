@@ -25,6 +25,12 @@ val geminiApiKey: String = (
         ?: ""
     ).trim().removeSurrounding("\"")
 
+/**
+ * In GitHub Actions steigt die Versionsnummer mit jedem Build (GITHUB_RUN_NUMBER), damit Android
+ * neue APKs sauber als Update über ältere installiert. Lokal bleibt sie 1.
+ */
+val buildNumber: Int = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+
 android {
     namespace = "com.example.rezeptplan"
     compileSdk {
@@ -38,8 +44,8 @@ android {
         applicationId = "com.example.rezeptplan"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = buildNumber
+        versionName = "1.0.$buildNumber"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
