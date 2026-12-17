@@ -63,6 +63,9 @@ android {
     }
 
     compileOptions {
+        // Android 7 (API 24/25) kennt java.time nicht; Desugaring liefert es nach
+        // (für unseren Code und das Google-Gen-AI-SDK).
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -99,6 +102,8 @@ ksp {
 }
 
 dependencies {
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
+
     // AndroidX Core & Lifecycle
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
