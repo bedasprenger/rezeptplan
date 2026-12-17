@@ -38,6 +38,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -48,9 +50,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.rezeptplan.domain.model.DayMenu
@@ -61,16 +66,54 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 /** Küchentaugliche Schriftgrössen: aus 1–2 m Entfernung auf der Arbeitsplatte lesbar. */
-private object KitchenType {
-    val title = TextStyle(fontSize = 40.sp, lineHeight = 46.sp, fontWeight = FontWeight.SemiBold)
-    val section = TextStyle(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold)
-    val body = TextStyle(fontSize = 26.sp, lineHeight = 34.sp)
-    val bodyStrong = TextStyle(fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold)
-    val step = TextStyle(fontSize = 28.sp, lineHeight = 38.sp)
-    val clock = TextStyle(fontSize = 36.sp, fontWeight = FontWeight.Medium)
-    val tab = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Medium)
-    val button = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
-}
+private data class KitchenTypography(
+    val title: TextStyle,
+    val section: TextStyle,
+    val body: TextStyle,
+    val bodyStrong: TextStyle,
+    val step: TextStyle,
+    val clock: TextStyle,
+    val tab: TextStyle,
+    val button: TextStyle,
+    val amountMinWidth: Dp,
+    val tabHeight: Dp,
+    val buttonHeight: Dp,
+)
+
+/** Tablet: maximale Lesbarkeit auf Distanz. */
+private val TabletKitchenType = KitchenTypography(
+    title = TextStyle(fontSize = 40.sp, lineHeight = 46.sp, fontWeight = FontWeight.SemiBold),
+    section = TextStyle(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold),
+    body = TextStyle(fontSize = 26.sp, lineHeight = 34.sp),
+    bodyStrong = TextStyle(fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold),
+    step = TextStyle(fontSize = 28.sp, lineHeight = 38.sp),
+    clock = TextStyle(fontSize = 36.sp, fontWeight = FontWeight.Medium),
+    tab = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Medium),
+    button = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.SemiBold),
+    amountMinWidth = 140.dp,
+    tabHeight = 72.dp,
+    buttonHeight = 72.dp,
+)
+
+/** Handy: immer noch gross, aber passend für ~360 dp Breite. */
+private val PhoneKitchenType = KitchenTypography(
+    title = TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold),
+    section = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
+    body = TextStyle(fontSize = 20.sp, lineHeight = 28.sp),
+    bodyStrong = TextStyle(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold),
+    step = TextStyle(fontSize = 22.sp, lineHeight = 30.sp),
+    clock = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.Medium),
+    tab = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+    button = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
+    amountMinWidth = 96.dp,
+    tabHeight = 64.dp,
+    buttonHeight = 64.dp,
+)
+
+private val LocalKitchenType = staticCompositionLocalOf { TabletKitchenType }
+
+private val KitchenType: KitchenTypography
+    @Composable get() = LocalKitchenType.current
 
 /**
  * 18:00-Uhr-Kochmodus: grosse Typografie, interaktive Checklisten für Zutaten und Schritte,
@@ -89,7 +132,9 @@ fun CookingModeScreen(
     val progress = rememberCookingProgress(dayKey = day.mainCourse.id)
     var selectedCourse by rememberSaveable(day.mainCourse.id) { mutableIntStateOf(0) }
     val recipe = courses[selectedCourse]
+    val compact = LocalConfiguration.current.screenWidthDp < COMPACT_WIDTH_DP
 
+    CompositionLocalProvider(LocalKitchenType provides if (compact) PhoneKitchenType else TabletKitchenType) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize()) {
             CookingTopBar(day = day, onClose = onClose)
@@ -98,7 +143,7 @@ fun CookingModeScreen(
                     Tab(
                         selected = index == selectedCourse,
                         onClick = { selectedCourse = index },
-                        modifier = Modifier.height(72.dp),
+                        modifier = Modifier.height(KitchenType.tabHeight),
                         text = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (progress.isRecipeDone(course)) {
@@ -161,8 +206,10 @@ fun CookingModeScreen(
                 nextCourseLabel = courses.getOrNull(selectedCourse + 1)?.let { Formatters.courseLabel(it.courseType) },
                 onNextCourse = { selectedCourse = (selectedCourse + 1).coerceAtMost(courses.lastIndex) },
                 onClose = onClose,
+                compact = compact,
             )
         }
+    }
     }
 }
 
@@ -179,8 +226,8 @@ private fun CookingTopBar(day: DayMenu, onClose: () -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onClose, modifier = Modifier.size(64.dp)) {
-            Icon(Icons.Filled.Close, contentDescription = "Kochmodus beenden", modifier = Modifier.size(36.dp))
+        IconButton(onClick = onClose, modifier = Modifier.size(56.dp)) {
+            Icon(Icons.Filled.Close, contentDescription = "Kochmodus beenden", modifier = Modifier.size(32.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -189,7 +236,12 @@ private fun CookingTopBar(day: DayMenu, onClose: () -> Unit) {
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
-            Text(text = day.mainCourse.title, style = KitchenType.section, maxLines = 1)
+            Text(
+                text = day.mainCourse.title,
+                style = KitchenType.section,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         Text(text = now.format(CLOCK_FORMAT), style = KitchenType.clock)
     }
@@ -232,7 +284,7 @@ private fun LazyListScope.ingredientItems(recipe: Recipe, progress: CookingProgr
                 Text(
                     text = Formatters.amount(ingredient.amount, ingredient.unit),
                     style = KitchenType.bodyStrong.copy(textDecoration = decoration),
-                    modifier = Modifier.widthIn(min = 140.dp),
+                    modifier = Modifier.widthIn(min = KitchenType.amountMinWidth),
                 )
                 Text(text = ingredient.name, style = KitchenType.body.copy(textDecoration = decoration))
             }
@@ -299,18 +351,20 @@ private fun CookingBottomBar(
     nextCourseLabel: String?,
     onNextCourse: () -> Unit,
     onClose: () -> Unit,
+    compact: Boolean,
 ) {
     val currentStep = progress.currentStepIndex(recipe)
     Surface(tonalElevation = 3.dp) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = if (compact) 12.dp else 24.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = when (currentStep) {
                     null -> "${Formatters.courseLabel(recipe.courseType)} fertig!"
-                    else -> "Schritt ${currentStep + 1} von ${recipe.steps.size}"
+                    else -> if (compact) "${currentStep + 1}/${recipe.steps.size}"
+                    else "Schritt ${currentStep + 1} von ${recipe.steps.size}"
                 },
                 style = KitchenType.body,
                 modifier = Modifier.weight(1f),
@@ -318,24 +372,24 @@ private fun CookingBottomBar(
             if (currentStep != null) {
                 Button(
                     onClick = { progress.toggleStep(recipe, currentStep) },
-                    modifier = Modifier.height(72.dp),
-                    contentPadding = PaddingValues(horizontal = 32.dp),
+                    modifier = Modifier.height(KitchenType.buttonHeight),
+                    contentPadding = PaddingValues(horizontal = if (compact) 16.dp else 32.dp),
                 ) {
-                    Text("Schritt erledigt", style = KitchenType.button)
+                    Text(if (compact) "Erledigt" else "Schritt erledigt", style = KitchenType.button)
                 }
             } else if (hasNextCourse && nextCourseLabel != null) {
                 Button(
                     onClick = onNextCourse,
-                    modifier = Modifier.height(72.dp),
-                    contentPadding = PaddingValues(horizontal = 32.dp),
+                    modifier = Modifier.height(KitchenType.buttonHeight),
+                    contentPadding = PaddingValues(horizontal = if (compact) 16.dp else 32.dp),
                 ) {
-                    Text("Weiter: $nextCourseLabel", style = KitchenType.button)
+                    Text(if (compact) nextCourseLabel else "Weiter: $nextCourseLabel", style = KitchenType.button)
                 }
             } else {
                 FilledTonalButton(
                     onClick = onClose,
-                    modifier = Modifier.height(72.dp),
-                    contentPadding = PaddingValues(horizontal = 32.dp),
+                    modifier = Modifier.height(KitchenType.buttonHeight),
+                    contentPadding = PaddingValues(horizontal = if (compact) 16.dp else 32.dp),
                 ) {
                     Text("En Guete!", style = KitchenType.button)
                 }
@@ -343,5 +397,8 @@ private fun CookingBottomBar(
         }
     }
 }
+
+/** Unterhalb dieser Breite gilt das Gerät als Handy (Material-Window-Size «compact»). */
+private const val COMPACT_WIDTH_DP = 600
 
 private val CLOCK_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")

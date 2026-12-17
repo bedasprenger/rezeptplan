@@ -79,7 +79,7 @@ fun ShoppingListPane(
     LazyVerticalStaggeredGrid(
         columns = StaggeredGridCells.Adaptive(minSize = 340.dp),
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 20.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalItemSpacing = 16.dp,
     ) {
