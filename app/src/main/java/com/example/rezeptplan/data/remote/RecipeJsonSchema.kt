@@ -19,7 +19,7 @@ object RecipeJsonSchema {
 
     val ALLOWED_UNITS = listOf("g", "ml", "Stück", "EL", "TL")
 
-    const val MAX_BREAKFAST_MINUTES = 10
+    const val MAX_BREAKFAST_MINUTES = 15
     const val MAX_STARTER_MINUTES = 10
     const val MAX_MAIN_MINUTES = 30
     const val MAX_DESSERT_MINUTES = 15

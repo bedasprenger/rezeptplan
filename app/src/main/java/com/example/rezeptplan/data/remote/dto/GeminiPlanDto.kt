@@ -16,7 +16,7 @@ data class DayMenuDto(
     val mainProteinSource: String,
     /** Hauptgemüse des Hauptgangs (für die Abwechslungsprüfung). */
     val mainVegetable: String,
-    /** Leichtes Frühstück; optional, damit ältere Antworten/Fallbacks weiter parsen. */
+    /** Brunch; optional, damit ältere Antworten/Fallbacks weiter parsen. */
     val breakfast: RecipeDto? = null,
     val starter: RecipeDto,
     val mainCourse: RecipeDto,

@@ -205,7 +205,8 @@ private fun ShoppingListEntry(plan: WeeklyPlan, onClick: () -> Unit) {
 
 @Composable
 private fun DayCard(day: DayMenu, selected: Boolean, onClick: () -> Unit) {
-    val perPerson = Formatters.dayPerPerson(day)
+    // Mit Brunch zeigt die Karte die Tagesbilanz, bei älteren Plänen nur das Abendessen.
+    val perPerson = if (day.breakfast != null) Formatters.fullDayPerPerson(day) else Formatters.dayPerPerson(day)
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -240,7 +241,7 @@ private fun DayCard(day: DayMenu, selected: Boolean, onClick: () -> Unit) {
                 )
                 day.breakfast?.let { breakfast ->
                     Text(
-                        text = "Frühstück: ${breakfast.title}",
+                        text = "Brunch: ${breakfast.title}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -260,7 +261,7 @@ private fun DayCard(day: DayMenu, selected: Boolean, onClick: () -> Unit) {
                 ) {
                     Icon(Icons.Outlined.Schedule, contentDescription = null, modifier = Modifier.size(16.dp))
                     Text(
-                        text = "${Formatters.minutes(day.totalPrepTimeMinutes)} · ${Formatters.kcal(perPerson.caloriesKcal)} p. P.",
+                        text = "${Formatters.minutes(day.totalPrepTimeMinutes)} · ${if (day.breakfast != null) "Tag " else ""}${Formatters.kcal(perPerson.caloriesKcal)} p. P.",
                         style = MaterialTheme.typography.labelMedium,
                     )
                 }

@@ -36,7 +36,7 @@ class FormattersTest {
         assertEquals(751, perPerson.caloriesKcal)
         assertEquals(45.0, perPerson.proteinGrams, 0.0)
         assertEquals(15.0, perPerson.carbsGrams, 0.0)
-        // Ganzer Tag inkl. Frühstück.
+        // Ganzer Tag inkl. Brunch.
         assertEquals(951, Formatters.fullDayPerPerson(day).caloriesKcal)
     }
 }

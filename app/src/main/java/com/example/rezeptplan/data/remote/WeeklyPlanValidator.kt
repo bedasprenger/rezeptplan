@@ -43,15 +43,15 @@ object WeeklyPlanValidator {
             if (total > RecipeJsonSchema.MAX_TOTAL_MINUTES) {
                 add("$name: Gesamtaufwand $total Min. (max. ${RecipeJsonSchema.MAX_TOTAL_MINUTES}).")
             }
-            // Fehlendes Frühstück ist kein Strukturfehler: Notfalls bleibt der Abendplan nutzbar.
-            if (day.breakfast == null) add("$name: Das Frühstück fehlt.")
+            // Fehlendes Brunch ist kein Strukturfehler: Notfalls bleibt der Abendplan nutzbar.
+            if (day.breakfast == null) add("$name: Der Brunch fehlt.")
             day.breakfast?.let { breakfast ->
                 if (breakfast.prepTimeMinutes > RecipeJsonSchema.MAX_BREAKFAST_MINUTES) {
-                    add("$name: Frühstück dauert ${breakfast.prepTimeMinutes} Min. (max. ${RecipeJsonSchema.MAX_BREAKFAST_MINUTES}).")
+                    add("$name: Brunch dauert ${breakfast.prepTimeMinutes} Min. (max. ${RecipeJsonSchema.MAX_BREAKFAST_MINUTES}).")
                 }
                 addAll(
                     nutritionViolations(
-                        label = "$name, Frühstück",
+                        label = "$name, Brunch",
                         recipes = listOf(breakfast),
                         kcalRange = NutritionTargets.BREAKFAST_KCAL,
                         minProtein = NutritionTargets.BREAKFAST_MIN_PROTEIN,
@@ -82,7 +82,7 @@ object WeeklyPlanValidator {
         }
     }
 
-    /** Alle vorhandenen Gänge eines Tages inkl. Frühstück. */
+    /** Alle vorhandenen Gänge eines Tages inkl. Brunch. */
     fun coursesOf(day: DayMenuDto): List<RecipeDto> =
         listOfNotNull(day.breakfast, day.starter, day.mainCourse, day.dessert)
 
@@ -113,7 +113,7 @@ object WeeklyPlanValidator {
         }
     }
 
-    /** Arbeitsaufwand des Abendessens (ohne Frühstück). */
+    /** Arbeitsaufwand des Abendessens (ohne Brunch). */
     fun totalMinutes(day: DayMenuDto): Int =
         day.starter.prepTimeMinutes + day.mainCourse.prepTimeMinutes + day.dessert.prepTimeMinutes
 

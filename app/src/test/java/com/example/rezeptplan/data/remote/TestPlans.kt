@@ -12,15 +12,15 @@ object TestPlans {
     private val proteins = listOf("Lachs", "Linsen", "Poulet", "Tofu", "Eier", "Kichererbsen", "Rindfleisch")
     private val vegetables = listOf("Brokkoli", "Lauch", "Rüebli", "Spinat", "Kürbis", "Fenchel", "Rosenkohl")
 
-    /** Standard-Nährwerte (beide Portionen): 3 Gänge ergeben 600 kcal, 30 g Protein, 12 g Ballaststoffe p. P. */
+    /** Standard-Nährwerte (beide Portionen): 3 Gänge ergeben 1125 kcal, 42 g Protein, 18 g Ballaststoffe p. P. */
     val dinnerCourseNutrition = NutritionDto(
-        caloriesKcal = 400, proteinGrams = 20.0, carbsGrams = 40.0, fatGrams = 12.0, fiberGrams = 8.0,
+        caloriesKcal = 750, proteinGrams = 28.0, carbsGrams = 80.0, fatGrams = 25.0, fiberGrams = 12.0,
         micronutrientHighlights = listOf("Vitamin C"),
     )
 
-    /** Frühstück (beide Portionen): 350 kcal, 16 g Protein, 7 g Ballaststoffe p. P. */
+    /** Brunch (beide Portionen): 650 kcal, 27 g Protein, 13 g Ballaststoffe p. P. */
     val breakfastNutrition = NutritionDto(
-        caloriesKcal = 700, proteinGrams = 32.0, carbsGrams = 80.0, fatGrams = 20.0, fiberGrams = 14.0,
+        caloriesKcal = 1300, proteinGrams = 54.0, carbsGrams = 150.0, fatGrams = 45.0, fiberGrams = 26.0,
         micronutrientHighlights = listOf("Reich an Kalzium"),
     )
 
@@ -47,7 +47,7 @@ object TestPlans {
                 mainProteinSource = proteins[index],
                 mainVegetable = vegetables[index],
                 breakfast = recipe(
-                    "Frühstück $index",
+                    "Brunch $index",
                     7,
                     IngredientDto("Joghurt nature", 360.0, "g", "DAIRY_EGGS"),
                     IngredientDto("Haferflocken", 80.0, "g", "PANTRY"),
