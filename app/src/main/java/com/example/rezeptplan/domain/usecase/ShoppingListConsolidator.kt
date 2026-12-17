@@ -11,7 +11,7 @@ import java.util.Locale
 import kotlin.math.roundToLong
 
 /**
- * Fasst alle Zutaten der Einzelrezepte einer Woche (7 Tage × Frühstück, Vorspeise, Hauptgang, Dessert)
+ * Fasst alle Zutaten der Einzelrezepte einer Woche (7 Tage × Brunch, Vorspeise, Hauptgang, Dessert)
  * zu einer Einkaufsliste zusammen.
  *
  * - Gruppierung nach Name (ohne Gross-/Kleinschreibung und überflüssige Leerzeichen) und Einheit.

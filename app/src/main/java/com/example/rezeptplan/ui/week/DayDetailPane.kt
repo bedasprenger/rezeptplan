@@ -57,7 +57,7 @@ fun DayDetailPane(
             DayHeader(day, showBackButton, onBack, onStartCookingMode)
         }
         day.breakfast?.let { breakfast ->
-            item(key = "breakfast-label") { SectionLabel("Frühstück") }
+            item(key = "breakfast-label") { SectionLabel("Brunch") }
             item(key = breakfast.id) { CourseCard(breakfast) }
             item(key = "dinner-label") { SectionLabel("Abendessen, 18:00 Uhr") }
         }

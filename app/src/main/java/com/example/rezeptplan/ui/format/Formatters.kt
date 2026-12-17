@@ -27,7 +27,7 @@ object Formatters {
     fun minutes(minutes: Int): String = "$minutes Min."
 
     fun courseLabel(courseType: CourseType): String = when (courseType) {
-        CourseType.BREAKFAST -> "Frühstück"
+        CourseType.BREAKFAST -> "Brunch"
         CourseType.STARTER -> "Vorspeise"
         CourseType.MAIN -> "Hauptgang"
         CourseType.DESSERT -> "Dessert"
@@ -47,7 +47,7 @@ object Formatters {
     fun dayPerPerson(day: DayMenu): NutritionInfo =
         sumPerPerson(listOf(day.starter, day.mainCourse, day.dessert).map { it.nutrition })
 
-    /** Nährwerte des ganzen Tages (Frühstück und Abendessen) pro Person. */
+    /** Nährwerte des ganzen Tages (Brunch und Abendessen) pro Person. */
     fun fullDayPerPerson(day: DayMenu): NutritionInfo =
         sumPerPerson(listOfNotNull(day.breakfast, day.starter, day.mainCourse, day.dessert).map { it.nutrition })
 

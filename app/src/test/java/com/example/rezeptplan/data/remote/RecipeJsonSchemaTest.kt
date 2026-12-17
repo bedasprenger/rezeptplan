@@ -36,8 +36,9 @@ class RecipeJsonSchemaTest {
         assertTrue(RecipePromptBuilder.systemInstruction.contains("SPICES_OILS"))
         assertTrue(RecipePromptBuilder.systemInstruction.contains("über 65"))
         assertTrue(RecipePromptBuilder.systemInstruction.contains("wenig Bewegung"))
-        assertTrue(RecipePromptBuilder.systemInstruction.contains("Frühstück"))
+        assertTrue(RecipePromptBuilder.systemInstruction.contains("Brunch"))
         assertTrue(RecipePromptBuilder.systemInstruction.contains("Vitamin-C"))
+        assertTrue(RecipePromptBuilder.systemInstruction.contains("1500–2200 kcal pro Person und Tag"))
         assertTrue(RecipePromptBuilder.jsonShapeHint.contains("\"breakfast\""))
     }
 }

@@ -37,7 +37,7 @@ class WeeklyPlanDtoMapper(
                 starter = starter,
                 mainCourse = main,
                 dessert = dessert,
-                // Nur das Abendessen (Frühstück zählt nicht zum 45-Minuten-Aufwand).
+                // Nur das Abendessen (Brunch zählt nicht zum 45-Minuten-Aufwand).
                 totalPrepTimeMinutes = starter.prepTimeMinutes + main.prepTimeMinutes + dessert.prepTimeMinutes,
             )
         }
