@@ -9,6 +9,12 @@ on:
 permissions:
   contents: write
 
+# Kommen mehrere Pushes kurz hintereinander, gewinnt nur der neueste Build.
+# So kann kein älterer Stand nachträglich als «Latest» veröffentlicht werden.
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest

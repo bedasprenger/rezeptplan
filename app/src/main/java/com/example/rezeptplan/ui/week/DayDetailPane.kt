@@ -3,6 +3,7 @@ package com.example.rezeptplan.ui.week
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -49,7 +50,7 @@ fun DayDetailPane(
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 20.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         item(key = "header") {
@@ -88,9 +89,11 @@ private fun DayHeader(
                 Text(text = day.mainCourse.title, style = MaterialTheme.typography.headlineMedium)
             }
         }
-        Row(
+        // FlowRow: auf schmalen Handys rutscht der Kochmodus-Knopf in eine eigene Zeile.
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             Badge(
                 text = "Gesamt ${Formatters.minutes(day.totalPrepTimeMinutes)}",
@@ -102,7 +105,6 @@ private fun DayHeader(
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             )
-            Spacer(Modifier.weight(1f))
             Button(onClick = onStartCookingMode) {
                 Icon(Icons.Outlined.Restaurant, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
