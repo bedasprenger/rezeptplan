@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minimales Manifest für Meilenstein 1; Activity, Application und Theme folgen in Meilenstein 4. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application
+        android:allowBackup="true"
+        android:label="Rezeptplan"
+        android:supportsRtl="true" />
+
+</manifest>

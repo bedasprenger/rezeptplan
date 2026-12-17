@@ -16,8 +16,9 @@ Eine für Android-Tablets optimierte App zur KI-gestützten Wochenplanung von au
 * **UI:** Jetpack Compose, Material 3 Adaptive (`WindowSizeClass`, `ListDetailPaneScaffold`)
 * **Architektur:** MVVM / Clean Architecture (`StateFlow`, Coroutines)
 * **Lokale Datenbank:** Room (Offline-Speicherung von Wochenplänen, Bildern & Einkaufslisten)
-* **Bild-Loading:** Coil
-* **KI-Integration:** LLM-API (Structured Outputs / JSON-Schema) & Bildgenerierungs-API
+* **Bild-Loading:** Coil 3
+* **KI-Integration:** Google Gen AI SDK (`gemini-2.5-flash` mit JSON-Schema, Imagen/Gemini für Bilder)
+* **Build:** AGP 9.5, Gradle 9.6 (Wrapper), Kotlin 2.5, compileSdk 37.2, minSdk 26
 
 ## Projekt-Setup
 
@@ -28,11 +29,11 @@ Eine für Android-Tablets optimierte App zur KI-gestützten Wochenplanung von au
 2. **In Android Studio öffnen:**
    Öffne den Projektordner in Android Studio (aktuelle Version mit Kotlin- & Compose-Support).
 3. **API-Keys konfigurieren:**
-   Füge deine benötigten API-Schlüssel in die lokale Datei `local.properties` im Hauptverzeichnis ein (diese Datei wird von Git ignoriert):
+   Rezepte und Bilder nutzen denselben Google-Gemini-Schlüssel. Lokal gehört er in `local.properties` im Hauptverzeichnis (wird von Git ignoriert):
    ```properties
-   RECIPE_API_KEY="dein_api_key_hier"
-   IMAGE_API_KEY="dein_image_api_key_hier"
+   GEMINI_API_KEY=dein_api_key_hier
    ```
+   In GitHub Actions wird er aus dem Repository-Secret `GEMINI_API_KEY` gelesen. Im Code ist er als `BuildConfig.GEMINI_API_KEY` verfügbar.
 4. **Build & Run:**
    Starte die App auf einem Android-Tablet-Emulator (z. B. *Pixel Tablet*) oder einem physischen Android-Tablet.
 
