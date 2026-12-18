@@ -3,11 +3,13 @@ package com.example.rezeptplan.data.repository
 import com.example.rezeptplan.data.image.RecipeImageService
 import com.example.rezeptplan.data.local.AppDatabase
 import com.example.rezeptplan.data.local.assembleWeeklyPlan
+import com.example.rezeptplan.data.local.entity.MenuHistoryEntity
 import com.example.rezeptplan.data.local.entity.ShoppingItemStateEntity
 import com.example.rezeptplan.data.local.toDomain
 import com.example.rezeptplan.data.local.toEntities
 import com.example.rezeptplan.data.remote.GeminiRecipeService
 import com.example.rezeptplan.data.remote.WeeklyPlanDtoMapper
+import com.example.rezeptplan.data.remote.WeeklyPlanValidator
 import com.example.rezeptplan.domain.model.WeeklyPlan
 import com.example.rezeptplan.domain.usecase.ShoppingListConsolidator
 import kotlinx.coroutines.CancellationException
@@ -44,6 +46,7 @@ class WeeklyPlanRepository(
 ) {
     private val planDao = database.weeklyPlanDao()
     private val shoppingDao = database.shoppingListDao()
+    private val historyDao = database.menuHistoryDao()
     private val mapper = WeeklyPlanDtoMapper(consolidator)
     private val imageMutex = Mutex()
 
@@ -82,7 +85,8 @@ class WeeklyPlanRepository(
         val weekStart = upcomingWeekStart()
         val weekId = weekIdFor(weekStart)
 
-        val dto = recipeService.generateWeeklyPlan(weekStart, preferences) { attempt, max ->
+        val previousTitles = previousDishTitles()
+        val dto = recipeService.generateWeeklyPlan(weekStart, preferences, previousTitles) { attempt, max ->
             onProgress(GenerationProgress.GeneratingRecipes(attempt, max))
         }
 
@@ -91,6 +95,14 @@ class WeeklyPlanRepository(
         val plan = mapper.toDomain(dto, weekId, generationId)
         val (planEntity, dayEntities, recipeEntities) = plan.toEntities(createdAtMillis = clock.millis())
         planDao.replacePlan(planEntity, dayEntities, recipeEntities)
+        historyDao.insert(
+            MenuHistoryEntity(
+                weekId = weekId,
+                createdAtMillis = clock.millis(),
+                titles = plan.days.flatMap { listOfNotNull(it.breakfast, it.starter, it.mainCourse, it.dessert) }.joinToString("\n") { it.title },
+            ),
+        )
+        historyDao.pruneTo(KEEP_HISTORY)
         pruneOldPlans()
         return plan
     }
@@ -158,6 +170,20 @@ class WeeklyPlanRepository(
     /** Setzt alle Häkchen der Einkaufsliste zurück. */
     suspend fun resetShoppingList(weekId: String) = shoppingDao.uncheckAll(weekId)
 
+    /**
+     * Gerichte der letzten [HISTORY_WEEKS_IN_PROMPT] Generierungen plus aller noch gespeicherten Pläne
+     * (deckt auch Pläne ab, die vor Einführung des Verlaufs erstellt wurden).
+     */
+    private suspend fun previousDishTitles(): List<String> {
+        val fromHistory = historyDao.recentTitles(HISTORY_WEEKS_IN_PROMPT).flatMap { it.split('\n') }
+        val fromStoredPlans = planDao.getPlanIdsBeyond(0).flatMap { planDao.getRecipes(it) }.map { it.title }
+        return (fromHistory + fromStoredPlans)
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinctBy { WeeklyPlanValidator.normalizeTitle(it) }
+            .take(MAX_TITLES_IN_PROMPT)
+    }
+
     private suspend fun pruneOldPlans() {
         planDao.getPlanIdsBeyond(KEEP_PLANS).forEach { planDao.deletePlan(it) }
         val remaining = planDao.getPlanIdsBeyond(0).flatMap { weekId -> planDao.getRecipes(weekId) }
@@ -169,8 +195,18 @@ class WeeklyPlanRepository(
         LocalDate.now(clock).with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY))
 
     companion object {
-        private const val IMAGE_PARALLELISM = 2
+        /** Rate-Limit-sicher: max. 5 Bildanfragen gleichzeitig (429/503 werden wiederholt). */
+        private const val IMAGE_PARALLELISM = 5
         private const val KEEP_PLANS = 4
+
+        /** Verlauf: 26 Generierungen (ca. ein halbes Jahr) à ca. 1 KB. */
+        private const val KEEP_HISTORY = 26
+
+        /** So viele frühere Generierungen erhält Gemini als «nicht wiederholen»-Liste. */
+        private const val HISTORY_WEEKS_IN_PROMPT = 8
+
+        /** Obergrenze, damit der Prompt kurz bleibt (ca. 2'000 Tokens, < 0.01 $). */
+        private const val MAX_TITLES_IN_PROMPT = 200
 
         /** ISO-Wochen-ID, z. B. `2026-W52`. */
         fun weekIdFor(weekStart: LocalDate): String =

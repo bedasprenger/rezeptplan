@@ -45,11 +45,13 @@ class GeminiRecipeService(
         }
 
     /**
+     * @param previousTitles Gerichte früherer Wochen, die sich nicht wiederholen sollen.
      * @param onAttempt wird vor jedem Versuch mit (Versuch, maximale Versuche) aufgerufen.
      */
     suspend fun generateWeeklyPlan(
         weekStart: LocalDate,
         preferences: String? = null,
+        previousTitles: List<String> = emptyList(),
         onAttempt: (attempt: Int, maxAttempts: Int) -> Unit = { _, _ -> },
     ): WeeklyPlanDto = withContext(Dispatchers.IO) {
         if (!client.isConfigured) throw AiGenerationException.MissingApiKey()
@@ -60,7 +62,7 @@ class GeminiRecipeService(
 
         for (attempt in 1..MAX_ATTEMPTS) {
             onAttempt(attempt, MAX_ATTEMPTS)
-            val prompt = RecipePromptBuilder.userPrompt(weekStart, preferences, violations)
+            val prompt = RecipePromptBuilder.userPrompt(weekStart, preferences, violations, previousTitles)
             try {
                 val response = client.generateContent(model, request(prompt, useSchema))
                 val text = response.text
@@ -70,7 +72,7 @@ class GeminiRecipeService(
                 if (WeeklyPlanValidator.structuralViolations(plan).isEmpty()) {
                     bestPlan = plan
                 }
-                violations = WeeklyPlanValidator.violations(plan)
+                violations = WeeklyPlanValidator.violations(plan, previousTitles)
                 if (violations.isEmpty()) return@withContext plan
                 Log.w(TAG, "Versuch $attempt verletzt ${violations.size} Regel(n): $violations")
             } catch (e: CancellationException) {

@@ -28,8 +28,9 @@ object WeeklyPlanValidator {
     }
 
     /** Alle Regelverletzungen (strukturell und fachlich). */
-    fun violations(plan: WeeklyPlanDto): List<String> = buildList {
+    fun violations(plan: WeeklyPlanDto, previousTitles: Collection<String> = emptyList()): List<String> = buildList {
         addAll(structuralViolations(plan))
+        addAll(repetitionViolations(plan, previousTitles))
 
         plan.days.forEachIndexed { index, day ->
             val name = dayName(index)
@@ -81,6 +82,20 @@ object WeeklyPlanValidator {
             }
         }
     }
+
+    /** Meldet Gerichte, die es in früheren Wochen schon gab (Titelvergleich ohne Gross-/Kleinschreibung). */
+    fun repetitionViolations(plan: WeeklyPlanDto, previousTitles: Collection<String>): List<String> {
+        if (previousTitles.isEmpty()) return emptyList()
+        val known = previousTitles.map(::normalizeTitle).toSet()
+        return plan.days.flatMapIndexed { index, day ->
+            coursesOf(day)
+                .filter { normalizeTitle(it.title) in known }
+                .map { "${dayName(index)}: \"${it.title.trim()}\" gab es in einer früheren Woche schon." }
+        }
+    }
+
+    fun normalizeTitle(title: String): String =
+        title.trim().lowercase(Locale.GERMAN).replace(Regex("\\s+"), " ")
 
     /** Alle vorhandenen Gänge eines Tages inkl. Brunch. */
     fun coursesOf(day: DayMenuDto): List<RecipeDto> =

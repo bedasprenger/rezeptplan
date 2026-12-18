@@ -74,6 +74,16 @@ class WeeklyPlanValidatorTest {
     }
 
     @Test
+    fun `erkennt Gerichte aus frueheren Wochen`() {
+        val plan = TestPlans.validPlan()
+        val violations = WeeklyPlanValidator.violations(plan, previousTitles = listOf("  hauptgang 2 ", "Anderes Gericht"))
+        assertEquals(
+            listOf("Mittwoch: \"Hauptgang 2\" gab es in einer früheren Woche schon."),
+            violations,
+        )
+    }
+
+    @Test
     fun `erkennt unerlaubte Einheiten`() {
         val plan = TestPlans.validPlan().let { p ->
             p.copy(days = p.days.mapIndexed { i, d ->
