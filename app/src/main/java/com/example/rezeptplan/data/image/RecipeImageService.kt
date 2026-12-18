@@ -3,11 +3,13 @@ package com.example.rezeptplan.data.image
 import android.content.Context
 import android.util.Log
 import com.example.rezeptplan.data.remote.AiGenerationException
+import com.example.rezeptplan.data.remote.GeminiApiException
 import com.example.rezeptplan.data.remote.GeminiRestClient
 import com.example.rezeptplan.data.remote.GeminiRecipeService
 import com.example.rezeptplan.domain.model.Recipe
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -15,8 +17,10 @@ import java.io.File
  * Erzeugt Food-Fotos anhand von [Recipe.imagePrompt] und cached sie dauerhaft unter
  * `context.filesDir/recipe_images/<rezept-id>.<ext>`, damit sie offline verfügbar sind.
  *
- * Reihenfolge: zuerst [primaryModel] (Nano Banana 2.1); schlägt es fehl (z. B. im Tarif nicht
- * freigeschaltet), folgt das günstigere [fallbackModel]. Imagen 4 wurde im August 2026 abgeschaltet.
+ * Reihenfolge: zuerst [primaryModel] (Flash Lite Image: schnell, fix 1K); schlägt es fehl, folgt
+ * [fallbackModel] (Nano Banana 2.1). Beide kosten 0.0336 $ pro 1K-Bild; `imageSize = "1K"` verhindert
+ * teurere 2K/4K-Abrechnungen. Vorübergehende Fehler (429, 5xx, Netzwerk) werden mit Backoff wiederholt.
+ * Gespeichert wird als WebP (max. [ImageCompressor.MAX_WIDTH] px).
  */
 class RecipeImageService(
     context: Context,
@@ -43,20 +47,40 @@ class RecipeImageService(
 
         val prompt = buildPrompt(recipe)
         val image = try {
-            generateImage(primaryModel, prompt)
+            withRetry { generateImage(primaryModel, prompt) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
             Log.w(TAG, "$primaryModel fehlgeschlagen für ${recipe.id}, versuche $fallbackModel", e)
             try {
-                generateImage(fallbackModel, prompt)
+                withRetry { generateImage(fallbackModel, prompt) }
             } catch (e2: CancellationException) {
                 throw e2
             } catch (e2: Throwable) {
                 throw GeminiRecipeService.mapError(e2)
             }
         }
-        writeAtomically(recipe.id, image).absolutePath
+        val webp = ImageCompressor.toWebp(image.bytes)
+        val stored = if (webp != null) GeneratedImageBytes(webp, "image/webp") else image
+        writeAtomically(recipe.id, stored).absolutePath
+    }
+
+    /** Wiederholt vorübergehende Fehler (Rate-Limit, Serverfehler, Netzwerk) mit exponentiellem Backoff. */
+    private suspend fun <T> withRetry(block: suspend () -> T): T {
+        var delayMs = INITIAL_RETRY_DELAY_MS
+        repeat(MAX_RETRIES) {
+            try {
+                return block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                if (!isTransient(e)) throw e
+                Log.w(TAG, "Vorübergehender Fehler, neuer Versuch in $delayMs ms", e)
+                delay(delayMs)
+                delayMs *= 2
+            }
+        }
+        return block()
     }
 
     /** Löscht alle gecachten Bilder, die zu keinem der übergebenen Rezepte mehr gehören. */
@@ -72,6 +96,7 @@ class RecipeImageService(
             userPrompt = prompt,
             responseModalities = listOf("IMAGE"),
             imageAspectRatio = ASPECT_RATIO,
+            imageSize = IMAGE_SIZE,
         )
         val image = client.generateContent(model, request).firstImage
             ?: throw AiGenerationException.NoImage("$model hat kein Bild geliefert")
@@ -93,8 +118,7 @@ class RecipeImageService(
 
     private fun buildPrompt(recipe: Recipe): String {
         val base = recipe.imagePrompt.ifBlank { "${recipe.title}: ${recipe.description}" }
-        return "$base. Professional food photography, plated dish for two, natural soft daylight, " +
-            "shallow depth of field, appetizing, high detail, no text, no people, no hands."
+        return "${limitWords(base, MAX_PROMPT_WORDS)}. Food photography, natural daylight, no text, no people."
     }
 
     private fun safeName(recipeId: String): String = recipeId.replace(Regex("[^A-Za-z0-9._-]"), "_")
@@ -102,8 +126,24 @@ class RecipeImageService(
     private class GeneratedImageBytes(val bytes: ByteArray, val mimeType: String)
 
     companion object {
-        const val DEFAULT_IMAGE_MODEL = "gemini-nano-banana-2.1"
-        const val FALLBACK_IMAGE_MODEL = "gemini-3.1-flash-lite-image"
+        /** Kürzt einen Prompt auf höchstens [max] Wörter. */
+        fun limitWords(text: String, max: Int): String =
+            text.trim().split(Regex("\\s+")).take(max).joinToString(" ").trimEnd('.', ',', ';')
+
+        /** 429 (Rate-Limit), 5xx und Netzwerkfehler sind vorübergehend. */
+        fun isTransient(error: Throwable): Boolean =
+            generateSequence(error) { it.cause }.any { cause ->
+                (cause is GeminiApiException && (cause.code == 429 || cause.code >= 500)) ||
+                    cause is java.io.IOException
+            }
+
+        /** Austauschbar über den Konstruktor (siehe AppContainer). */
+        const val DEFAULT_IMAGE_MODEL = "gemini-3.1-flash-lite-image"
+        const val FALLBACK_IMAGE_MODEL = "gemini-nano-banana-2.1"
+        const val IMAGE_SIZE = "1K"
+        const val MAX_PROMPT_WORDS = 40
+        private const val MAX_RETRIES = 3
+        private const val INITIAL_RETRY_DELAY_MS = 2_000L
         private const val IMAGE_DIR_NAME = "recipe_images"
         private const val ASPECT_RATIO = "4:3"
         private const val TAG = "RecipeImageService"

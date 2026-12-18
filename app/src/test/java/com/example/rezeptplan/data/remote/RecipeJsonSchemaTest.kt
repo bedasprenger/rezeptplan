@@ -26,7 +26,10 @@ class RecipeJsonSchemaTest {
         val prompt = RecipePromptBuilder.userPrompt(
             java.time.LocalDate.of(2026, 12, 21),
             violations = listOf("Montag: Gesamtaufwand 50 Min."),
+            previousTitles = listOf("Linsen-Dal", "Birchermüesli"),
         )
+        assertTrue(prompt.contains("Linsen-Dal; Birchermüesli"))
+        assertTrue(RecipePromptBuilder.systemInstruction.contains("höchstens 40 Wörter"))
         assertTrue(prompt.contains("21. Dezember 2026"))
         assertTrue(prompt.contains("Winter"))
         assertTrue(prompt.contains("Montag: Gesamtaufwand 50 Min."))

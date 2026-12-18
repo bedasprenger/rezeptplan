@@ -68,6 +68,7 @@ object RecipePromptBuilder {
         14. Texte auf Deutsch mit Schweizer Rechtschreibung (ss statt ß). Nur der imagePrompt ist
             Englisch: fotorealistisches, appetitliches Food-Foto, natürliches Licht, angerichtet auf
             einem Teller (Brunch auch in Schale oder auf Brett), ohne Text und ohne Personen.
+            Der imagePrompt ist kompakt und präzise auf das Gericht abgestimmt: höchstens 40 Wörter.
     """.trimIndent()
 
     /** Beschreibt die JSON-Struktur für den Fall, dass ohne Response-Schema generiert wird. */
@@ -86,6 +87,7 @@ object RecipePromptBuilder {
         weekStart: LocalDate,
         preferences: String? = null,
         violations: List<String> = emptyList(),
+        previousTitles: List<String> = emptyList(),
     ): String = buildString {
         val formatter = DateTimeFormatter.ofPattern("d. MMMM yyyy", Locale.GERMAN)
         appendLine(
@@ -94,6 +96,14 @@ object RecipePromptBuilder {
         appendLine("Saison: ${seasonFor(weekStart.month)}. Nutze vorwiegend Zutaten, die jetzt Saison haben.")
         if (!preferences.isNullOrBlank()) {
             appendLine("Zusätzliche Wünsche: ${preferences.trim()}")
+        }
+        if (previousTitles.isNotEmpty()) {
+            appendLine()
+            appendLine(
+                "Diese Gerichte gab es in den letzten Wochen bereits. Plane andere Gerichte, " +
+                    "auch keine nur leicht abgewandelten Varianten davon:",
+            )
+            appendLine(previousTitles.joinToString("; "))
         }
         if (violations.isNotEmpty()) {
             appendLine()

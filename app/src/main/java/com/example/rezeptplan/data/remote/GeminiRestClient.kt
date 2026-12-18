@@ -86,6 +86,7 @@ class GeminiRestClient(
             responseSchema: JsonObject? = null,
             responseModalities: List<String>? = null,
             imageAspectRatio: String? = null,
+            imageSize: String? = null,
         ): JsonObject = buildJsonObject {
             if (systemInstruction != null) {
                 putJsonObject("systemInstruction") {
@@ -106,8 +107,11 @@ class GeminiRestClient(
                 if (responseModalities != null) {
                     put("responseModalities", buildJsonArray { responseModalities.forEach { add(JsonPrimitive(it)) } })
                 }
-                if (imageAspectRatio != null) {
-                    putJsonObject("imageConfig") { put("aspectRatio", imageAspectRatio) }
+                if (imageAspectRatio != null || imageSize != null) {
+                    putJsonObject("imageConfig") {
+                        if (imageAspectRatio != null) put("aspectRatio", imageAspectRatio)
+                        if (imageSize != null) put("imageSize", imageSize)
+                    }
                 }
             }
         }

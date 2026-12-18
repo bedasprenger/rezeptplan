@@ -33,9 +33,11 @@ class GeminiRestClientTest {
             userPrompt = "Foto",
             responseModalities = listOf("IMAGE"),
             imageAspectRatio = "4:3",
+            imageSize = "1K",
         )["generationConfig"]!!.jsonObject
         assertEquals("IMAGE", config["responseModalities"]!!.jsonArray[0].jsonPrimitive.content)
         assertEquals("4:3", config["imageConfig"]!!.jsonObject["aspectRatio"]!!.jsonPrimitive.content)
+        assertEquals("1K", config["imageConfig"]!!.jsonObject["imageSize"]!!.jsonPrimitive.content)
     }
 
     @Test
